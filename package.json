@@ -1,0 +1,26 @@
+{
+  "name": "tenz",
+  "version": "1.0.0",
+  "description": "TENZ — tienda de tenis con Express, HTML, CSS y JavaScript vanilla",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "seed": "node scripts/seed-catalog.js",
+    "upload-media": "node scripts/upload-media.js",
+    "sync-media": "node scripts/sync-storage.js"
+  },
+  "keywords": [
+    "express",
+    "ecommerce",
+    "vanilla-js",
+    "css"
+  ],
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "express": "^5.3.0",
+    "nodemon": "^3.1.14",
+    "pg": "^8.23.1"
+  }
+}

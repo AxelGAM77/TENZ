@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es-MX" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tu cuenta — TENZ</title>
+  <meta name="description" content="Entra a tu cuenta TENZ para seguir tus pedidos y guardar tus pares favoritos.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>try { if (localStorage.getItem('tenz-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (error) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Instrument+Sans:wght@400..700&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/login.css">
+  <script src="/js/shared.js" defer></script>
+  <script src="/js/login.js" defer></script>
+</head>
+<body data-page="login">
+  <a class="skip-link" href="#main">Ir al contenido</a>
+
+  <header class="site-header" data-site-header>
+    <div class="header__inner container">
+      <a class="wordmark" href="/" aria-label="TENZ, ir al inicio">
+        <span class="wordmark__text">TENZ</span>
+        <span class="wordmark__mark" aria-hidden="true"></span>
+      </a>
+
+      <nav class="main-nav" id="main-nav" data-main-nav aria-label="Navegación principal">
+        <a href="/catalog.html" data-nav="catalog">Catálogo</a>
+        <a href="/catalog.html?category=Running" data-nav="running">Running</a>
+        <a href="/catalog.html?category=Basketball" data-nav="basketball">Basketball</a>
+        <a href="/catalog.html?category=Lifestyle" data-nav="lifestyle">Lifestyle</a>
+        <a class="main-nav__sale" href="/catalog.html?badge=Oferta" data-nav="sale">Ofertas</a>
+
+        <form class="nav-search" action="/catalog.html" method="get" role="search">
+          <label class="visually-hidden" for="nav-search-input">Buscar modelos</label>
+          <input id="nav-search-input" name="q" type="search" placeholder="Modelo o colorway">
+          <button class="nav-search__button" type="submit" aria-label="Buscar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          </button>
+        </form>
+        <a class="main-nav__account" href="/login.html" data-account-link>Mi cuenta</a>
+      </nav>
+
+      <form class="header-search" action="/catalog.html" method="get" role="search">
+        <label class="visually-hidden" for="header-search-input">Buscar modelos</label>
+        <input id="header-search-input" name="q" type="search" placeholder="Buscar modelo o colorway">
+        <button class="header-search__button" type="submit" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <button class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Activar modo oscuro">
+          <svg class="theme-toggle__sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
+          <svg class="theme-toggle__moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+        </button>
+        <a class="header-account" href="/login.html" data-account-link>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg>
+          <span class="header-account__label" data-account-label>Entrar</span>
+        </a>
+        <a class="header-cart" href="/cart.html" aria-label="Ver carrito">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V6.3a3 3 0 0 1 6 0V8"/></svg>
+          <span class="header-cart__count" data-cart-count hidden>0</span>
+        </a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menú">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="auth">
+    <section class="auth__brand" aria-label="Sobre tu cuenta TENZ">
+      <div class="auth__brand-inner">
+        <p class="auth__eyebrow">Tu cuenta TENZ</p>
+        <h1 class="auth__claim">Tus pares.<br>Tus drops.<br>Tu historial.</h1>
+        <p class="auth__text">Guarda tus pedidos, sigue cada envío y entra primero a los lanzamientos. Sin ruido, sin vueltas.</p>
+        <div class="auth__media" data-media-frame>
+          <img class="auth__shoe" data-auth-image src="/api/products/nebula-x/art.svg" width="640" height="400" alt="Tenis Nébula X en colorway Cobalt sobre Vapor" loading="lazy">
+        </div>
+        <ul class="auth__perks">
+          <li>Pedidos y seguimiento en un solo lugar</li>
+          <li>Acceso anticipado a cada drop</li>
+          <li>Tus tallas guardadas para la próxima compra</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="auth__panel" aria-label="Acceso o registro">
+      <div class="auth-card" data-auth-card>
+        <div class="auth-tabs" role="tablist" aria-label="Acceso a tu cuenta">
+          <button class="auth-tabs__tab is-active" id="tab-login" type="button" role="tab" aria-selected="true" aria-controls="panel-login" data-auth-tab="login">Entrar</button>
+          <button class="auth-tabs__tab" id="tab-register" type="button" role="tab" aria-selected="false" aria-controls="panel-register" data-auth-tab="register" tabindex="-1">Crear cuenta</button>
+        </div>
+
+        <div class="auth-panel" id="panel-login" role="tabpanel" aria-labelledby="tab-login" data-auth-panel="login">
+          <h2 class="auth-panel__title">Bienvenido de vuelta.</h2>
+          <p class="auth-panel__lede">Entra para ver tus pedidos y terminar tu compra más rápido.</p>
+          <form class="auth-form" data-login-form novalidate>
+            <div class="field">
+              <label for="login-email">Correo</label>
+              <input id="login-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+            </div>
+            <div class="field">
+              <label for="login-password">Contraseña</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required minlength="8">
+            </div>
+            <p class="form-error" data-login-error hidden></p>
+            <button class="btn btn--primary btn--block btn--lg" type="submit">Entrar</button>
+          </form>
+          <p class="auth-panel__demo">Cuenta demo: <strong>demo@tenz.mx</strong> · <strong>tenz1234</strong></p>
+        </div>
+
+        <div class="auth-panel" id="panel-register" role="tabpanel" aria-labelledby="tab-register" data-auth-panel="register" hidden>
+          <h2 class="auth-panel__title">Crea tu cuenta.</h2>
+          <p class="auth-panel__lede">Toma menos de un minuto. Solo lo necesario.</p>
+          <form class="auth-form" data-register-form novalidate>
+            <div class="field">
+              <label for="register-name">Nombre</label>
+              <input id="register-name" name="name" type="text" autocomplete="name" placeholder="Cómo te llamas" required minlength="2">
+            </div>
+            <div class="field">
+              <label for="register-email">Correo</label>
+              <input id="register-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+            </div>
+            <div class="field">
+              <label for="register-password">Contraseña</label>
+              <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required minlength="8">
+            </div>
+            <p class="form-error" data-register-error hidden></p>
+            <button class="btn btn--primary btn--block btn--lg" type="submit">Crear cuenta</button>
+          </form>
+          <p class="auth-panel__fine">Al crear tu cuenta aceptas los términos de esta demo académica. No compartimos tus datos.</p>
+        </div>
+      </div>
+
+      <div class="account" data-account hidden>
+        <header class="account__head">
+          <p class="account__kicker">Tu cuenta</p>
+          <h1 class="account__title">Hola, <span data-account-name>…</span>.</h1>
+          <p class="account__email" data-account-email></p>
+          <p class="account__since" data-account-since></p>
+        </header>
+
+        <div class="account__actions">
+          <a class="btn btn--primary" href="/catalog.html">Seguir comprando</a>
+          <button class="btn btn--outline" type="button" data-logout>Cerrar sesión</button>
+        </div>
+
+        <section class="account__orders" aria-labelledby="account-orders-title">
+          <div class="account__orders-head">
+            <h2 id="account-orders-title">Tus pedidos</h2>
+            <span class="account__orders-count" data-orders-count></span>
+          </div>
+          <div class="order-list" data-orders>
+            <p class="grid-loading">Cargando pedidos…</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer__inner container">
+      <div class="footer__brand">
+        <a class="wordmark wordmark--footer" href="/" aria-label="TENZ, ir al inicio">
+          <span class="wordmark__text">TENZ</span>
+          <span class="wordmark__mark" aria-hidden="true"></span>
+        </a>
+        <p class="footer__claim">Tenis diseñados en Tepic, Nayarit y probados donde el asfalto quema.</p>
+      </div>
+
+      <nav class="footer__col" aria-labelledby="footer-shop">
+        <h2 id="footer-shop">Tienda</h2>
+        <a href="/catalog.html">Todo el catálogo</a>
+        <a href="/catalog.html?category=Running">Running</a>
+        <a href="/catalog.html?category=Basketball">Basketball</a>
+        <a href="/catalog.html?category=Lifestyle">Lifestyle</a>
+        <a href="/catalog.html?badge=Oferta">Ofertas</a>
+      </nav>
+
+      <nav class="footer__col" aria-labelledby="footer-help">
+        <h2 id="footer-help">Ayuda</h2>
+        <a href="/cart.html">Tu carrito</a>
+        <a href="/login.html">Tu cuenta</a>
+        <a href="/product.html?id=atlas-01#guia-tallas">Guía de tallas</a>
+        <a href="mailto:hola@tenz.mx?subject=Pedido%20TENZ">Escríbenos</a>
+        <a href="mailto:hola@tenz.mx?subject=Envoltura%20de%20regalo">Envoltura de regalo</a>
+      </nav>
+
+      <div class="footer__col">
+        <h2>Contacto</h2>
+        <a href="mailto:hola@tenz.mx">hola@tenz.mx</a>
+        <a href="tel:+523115555555">+52 311 555 5555</a>
+        <p>Lun a vie, 9:00–18:00</p>
+        <div class="footer__social">
+          <a href="https://www.instagram.com" target="_blank" rel="noreferrer">Instagram</a>
+          <a href="https://www.tiktok.com" target="_blank" rel="noreferrer">TikTok</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bottom container">
+      <p>© 2026 TENZ. Proyecto académico.</p>
+      <p>Hecho en Tepic, Nayarit · Envíos a todo México</p>
+    </div>
+    <p class="footer__ghost" aria-hidden="true">TENZ</p>
+  </footer>
+
+  <div class="toast-region" data-toast-region aria-live="polite"></div>
+</body>
+</html>
