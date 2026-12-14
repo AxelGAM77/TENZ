@@ -1,0 +1,94 @@
+#detail {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  margin-top: 2rem;
+}
+
+.stage, #views button {
+  background: var(--surface-2);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 6 / 5;
+}
+
+#hero, #views img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#counter {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  padding: .3rem .8rem;
+  border-radius: 2rem;
+  background: var(--surface);
+  font: 700 .8rem var(--font-display);
+}
+
+#views, #sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: .8rem;
+}
+
+#views button {
+  width: min(20%, 6rem);
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+}
+
+#views [aria-pressed="true"] { border-color: var(--accent); }
+#category {
+  font: 800 .85rem var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  border-left: 4px solid var(--accent);
+  padding-left: .65rem;
+}
+
+#name {
+  font: 900 clamp(2.4rem, 4vw, 4rem)/1 var(--font-display);
+  letter-spacing: -.05em;
+  margin: .7rem 0;
+}
+
+#colorway, #compare, #feedback, #specs dt { color: var(--muted); }
+.price { margin: 1.2rem 0; }
+#price { font: 800 1.6rem var(--font-display); margin-right: .5rem; }
+#purchase { margin: 1.6rem 0 .75rem; }
+#purchase fieldset { border: 0; padding: 0; margin: 0; }
+#purchase legend, #specs summary { font-weight: 700; }
+#sizes label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 3.6rem;
+  height: 3rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#sizes input { position: absolute; opacity: 0; }
+#sizes label:has(:focus-visible) { outline: 3px solid var(--focus); }
+#sizes label:has(:disabled) { opacity: .45; text-decoration: line-through; cursor: default; }
+#sizes label:has(:checked) { background: var(--text); color: var(--bg); }
+#sizes label:hover:has(:enabled) { border-color: var(--text); }
+#feedback { min-height: 1.5rem; margin: .55rem 0; font-size: .9rem; }
+#specs { border-top: 1px solid var(--line); margin-top: 1.5rem; }
+#specs summary { padding: 1rem 0; cursor: pointer; }
+#specs dl { display: grid; grid-template-columns: auto 1fr; gap: .7rem 1rem; margin-top: 1rem; }
+#specs dd { margin: 0; }
+
+@media (max-width: 800px) {
+  #detail { grid-template-columns: 1fr; gap: 1.5rem; margin-top: 1rem; }
+}
