@@ -233,6 +233,7 @@ Base: `https://tenz-api.vercel.app/api`
 | GET | `/cart` | Invitado / usuario | Carrito |
 | POST | `/cart` | Invitado / usuario | Agregar artículo |
 | PATCH | `/cart/:itemId` | Invitado / usuario | Cambiar cantidad |
+| PUT | `/cart/:itemId` | Invitado / usuario | Reemplazar cantidad (idempotente) |
 | DELETE | `/cart/:itemId` | Invitado / usuario | Quitar artículo |
 | POST | `/auth/register` | — | Registro vía Supabase Auth |
 | POST | `/auth/login` | — | Login Supabase o cuenta demo |

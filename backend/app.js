@@ -214,7 +214,12 @@ app.post('/api/cart', async (req, res, next) => {
   }
 });
 
-app.patch('/api/cart/:itemId', async (req, res, next) => {
+/**
+ * Cambia la cantidad de un artículo del carrito.
+ * PATCH y PUT comparten la misma operación: la cantidad enviada reemplaza
+ * a la anterior, por lo que el resultado es idempotente.
+ */
+async function setCartItemQty(req, res, next) {
   try {
     const cart = await updateCartItem(
       req.session,
@@ -225,7 +230,10 @@ app.patch('/api/cart/:itemId', async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+}
+
+app.patch('/api/cart/:itemId', setCartItemQty);
+app.put('/api/cart/:itemId', setCartItemQty);
 
 app.delete('/api/cart/:itemId', async (req, res, next) => {
   try {
