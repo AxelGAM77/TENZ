@@ -1,4 +1,17 @@
+HEAD
 node_modules/
 .env
 .env.*
 !.env.example
+
+# Dependencias
+node_modules/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+3953c49 (Implementa autenticación y recuperación de contraseña)

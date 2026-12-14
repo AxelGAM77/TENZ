@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registrarse | TENZ</title>
+  <meta name="description" content="Crea una cuenta en TENZ para seguir tus pedidos y guardar tus pares favoritos.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>try { if (localStorage.getItem('tenz-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (error) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Instrument+Sans:wght@400..700&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/login.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body data-page="register">
+  <a class="skip-link" href="#main">Ir al contenido</a>
+
+  <header class="site-header" data-site-header>
+    <div class="header__inner container">
+      <a class="wordmark" href="/Registro.html">
+        <span class="wordmark__text">TENZ</span>
+        <span class="wordmark__mark" aria-hidden="true"></span>
+      </a>
+    </div>
+  </header>
+    <video autoplay muted loop playsinline class="video-fondo">
+        <source src="/Imagenes/videoFondoRegistro.mp4" type="video/mp4">
+        Tu navegador no soporta videos.
+        <img src="/Imagenes/Asterisco neón verde lima.png">
+    </video>
+    
+    <main class="login" id="main">
+        <section class="login-container">
+            <h1 class="login-title">Registrarse</h1>
+            <form id="registerForm" class="form">
+                <div class="form-field">
+                    <label class="form-label" for="userName">Nombre de Usuario:</label>
+                    <input class="form-input" type="text" id="userName"name="userName" placeholder="Ej. Axelito123" required>
+                </div>
+                <div class="form-field"><label class="form-label" for="email">Correo Electrónico:</label>
+                    <input class="form-input" type="email" id="email" name="email" placeholder="Ej. usuario@gmail.com" required>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="password"> Contraseña:</label>
+                    <div class="password-container">
+                        <input class="form-input" type="password" id="password" name="password" minlength="8" placeholder="••••••••" required>
+                        <button class="view-pass" type="button" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="Repeat-password"> Repite la Contraseña:</label>
+                    <div class="password-container">
+                        <input class="form-input" type="password" id="Repeat-password" name="Repeat-password" minlength="8" placeholder="••••••••" required>
+                        <button class="view-pass" type="button" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i></button>
+                    </div>
+                </div>
+
+                <button class="form-button" type="submit">Crear Cuenta</button>
+            </form>
+            <nav class="login-nav">
+                <a class="login-link" href="/login.html">¿Ya tienes una cuenta? <span class="acentoYellow">Iniciar Sesión</span></a>
+            </nav>
+        </section>
+        <script src="/scripts/verContra.js"></script>
+        <script src="/scripts/Login.js"></script>
+    </main>
+
+    <footer class="site-footer">
+    <div class="footer__inner container">
+      <div class="footer__brand">
+        <a class="wordmark wordmark--footer" href="/" aria-label="TENZ, ir al inicio">
+          <span class="wordmark__text">TENZ</span>
+          <span class="wordmark__mark" aria-hidden="true"></span>
+        </a>
+        <p class="footer__claim">Tenis diseñados en Tepic, Nayarit y probados donde el asfalto quema.</p>
+      </div>
+
+      <nav class="footer__col" aria-labelledby="footer-shop">
+        <h2 id="footer-shop">Tienda</h2>
+        <a href="/catalog.html">Todo el catálogo</a>
+        <a href="/catalog.html?category=Running">Running</a>
+        <a href="/catalog.html?category=Basketball">Basketball</a>
+        <a href="/catalog.html?category=Lifestyle">Lifestyle</a>
+        <a href="/catalog.html?badge=Oferta">Ofertas</a>
+      </nav>
+
+      <nav class="footer__col" aria-labelledby="footer-help">
+        <h2 id="footer-help">Ayuda</h2>
+        <a href="/cart.html">Tu carrito</a>
+        <a href="/login.html">Tu cuenta</a>
+        <a href="/product.html?id=atlas-01#guia-tallas">Guía de tallas</a>
+        <a href="mailto:hola@tenz.mx?subject=Pedido%20TENZ">Escríbenos</a>
+        <a href="mailto:hola@tenz.mx?subject=Envoltura%20de%20regalo">Envoltura de regalo</a>
+      </nav>
+
+      <div class="footer__col">
+        <h2>Contacto</h2>
+        <a href="mailto:hola@tenz.mx">hola@tenz.mx</a>
+        <a href="tel:+523115555555">+52 311 555 5555</a>
+        <p>Lun a vie, 9:00–18:00</p>
+        <div class="footer__social">
+          <a href="https://www.instagram.com" target="_blank" rel="noreferrer">Instagram</a>
+          <a href="https://www.tiktok.com" target="_blank" rel="noreferrer">TikTok</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bottom container">
+      <p>© 2026 TENZ. Proyecto académico.</p>
+      <p>Hecho en Tepic, Nayarit · Envíos a todo México</p>
+    </div>
+    <p class="footer__ghost" aria-hidden="true">TENZ</p>
+  </footer>
+
+  <div class="toast-region" data-toast-region aria-live="polite"></div>
+</body>
+</html>

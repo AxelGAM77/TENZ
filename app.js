@@ -45,6 +45,8 @@ const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const CSS_DIR = path.join(ROOT, 'css');
+const IMAGES_DIR = path.join(ROOT, 'Imagenes');
+const SCRIPTS_DIR = path.join(ROOT, 'scripts');
 
 app.disable('x-powered-by');
 
@@ -142,6 +144,8 @@ app.use(express.json({ limit: '64kb' }));
 app.use(sessionMiddleware);
 app.use('/css', express.static(CSS_DIR, { maxAge: '1h' }));
 app.use('/js', express.static(PUBLIC_DIR, { maxAge: '1h' }));
+app.use('/Imagenes', express.static(IMAGES_DIR));
+app.use('/scripts', express.static(SCRIPTS_DIR));
 
 app.get('/favicon.svg', (req, res) => {
   res.type('image/svg+xml').send(
@@ -489,16 +493,21 @@ app.get('/api/health', async (req, res, next) => {
 /* -------------------------------------------------------------------------- */
 
 const PAGES = {
-  '/': 'index.html',
+  '/': 'login.html',
   '/index.html': 'index.html',
+  '/login': 'login.html',
+  '/login.html': 'login.html',
+
+  '/Registro.html': 'Registro.html',
+  '/Solicitud.html': 'Solicitud.html',
+  '/Restablecer.html': 'Restablecer.html',
+
   '/catalog': 'catalog.html',
   '/catalog.html': 'catalog.html',
   '/product': 'product.html',
   '/product.html': 'product.html',
   '/cart': 'cart.html',
   '/cart.html': 'cart.html',
-  '/login': 'login.html',
-  '/login.html': 'login.html',
 };
 
 for (const [route, file] of Object.entries(PAGES)) {
