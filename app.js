@@ -179,7 +179,8 @@ app.get('/api/meta', async (req, res, next) => {
       categories: categories.map((category) => ({
         name: category.name,
         count: items.filter((product) => product.category === category.name).length,
-        image: imageUrl(category.image_path),
+        image: items.find(item => item.category === category.name && item.images.length)?.art
+          || imageUrl(category.image_path),
       })),
       sizes: [...sizes.entries()]
         .sort((a, b) => a[0] - b[0])
