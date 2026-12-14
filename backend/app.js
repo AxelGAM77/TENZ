@@ -1,17 +1,17 @@
 /**
- * TENZ — Backend
+ * TENZ — Backend (API)
  * Tienda de tenis. Servidor Express que expone la API de catálogo,
  * carrito, autenticación, pedidos y el arte SVG de cada modelo.
  *
- * Ejecutar con: npm start  (o node app.js)
- * Puerto: process.env.PORT || 3000
+ * Este proyecto se despliega como una sola función de Vercel:
+ * `module.exports = app`. Localmente sigue funcionando con `node app.js`.
+ *
+ * Puerto local: process.env.PORT || 3000
  */
 
 'use strict';
 
 const express = require('express');
-const path = require('path');
-const crypto = require('crypto');
 const {
   MEDIA_BUCKET,
   supabaseUrl,
@@ -37,16 +37,19 @@ const {
   listOrders,
   createOrder,
 } = require('./db');
+const {
+  DEMO_EMAIL,
+  publicUser,
+  isDemoAuthConfigured,
+  demoLogin,
+  signDemoToken,
+  identityMiddleware,
+} = require('./auth');
 const productsRouter = require('./routes/products');
 const { httpError, cleanText } = require('./utils');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
-const PUBLIC_DIR = path.join(ROOT, 'public');
-const CSS_DIR = path.join(ROOT, 'css');
-const IMAGES_DIR = path.join(ROOT, 'Imagenes');
-const SCRIPTS_DIR = path.join(ROOT, 'scripts');
 
 app.disable('x-powered-by');
 
@@ -58,104 +61,82 @@ function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || ''));
 }
 
-function readCookies(header = '') {
-  return String(header)
-    .split(';')
-    .reduce((cookies, chunk) => {
-      const index = chunk.indexOf('=');
-      if (index > 0) {
-        cookies[chunk.slice(0, index).trim()] = decodeURIComponent(chunk.slice(index + 1).trim());
-      }
-      return cookies;
-    }, {});
-}
-
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
-  return { salt, hash };
-}
-
-function verifyPassword(password, salt, hash) {
-  try {
-    const candidate = crypto.scryptSync(String(password), salt, 64);
-    return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), candidate);
-  } catch {
-    return false;
-  }
-}
-
-function publicUser(user) {
-  if (!user) return null;
+function sessionPayload(session) {
+  if (!session) return null;
   return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    createdAt: user.createdAt,
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    token_type: session.token_type || 'bearer',
+    expires_at: session.expires_at,
   };
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Sesiones                                                                  */
-/*  Las sesiones guardan sólo la cookie y el usuario autenticado.             */
+/*  CORS                                                                      */
+/*  El frontend vive en otro dominio (TENZ-APP), por eso se usa una lista     */
+/*  blanca explícita. No se usan cookies: la identidad viaja en el header      */
+/*  Authorization (y el invitado en X-Guest-Token).                            */
 /* -------------------------------------------------------------------------- */
 
-const sessions = new Map();
-const users = [];
+const DEFAULT_ALLOWED_ORIGINS = ['https://tenz-app.vercel.app'];
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 
-function createSession() {
-  const id = crypto.randomBytes(16).toString('hex');
-  const session = { id, userId: null, createdAt: Date.now() };
-  sessions.set(id, session);
-  return session;
+function envAllowedOrigins() {
+  const fromEnv = String(process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  return fromEnv.length ? fromEnv : DEFAULT_ALLOWED_ORIGINS;
 }
 
-/** Middleware: recupera o crea la sesión a partir de la cookie tenz_sid. */
-function sessionMiddleware(req, res, next) {
-  const sid = readCookies(req.headers.cookie).tenz_sid;
-  let session = sid && /^[a-f0-9]{32}$/.test(sid) ? sessions.get(sid) : null;
+const allowedOrigins = envAllowedOrigins();
+const allowedOriginRegex = String(process.env.CORS_ORIGINS_REGEX || '').trim();
 
-  if (!session) {
-    session = createSession();
-    res.cookie('tenz_sid', session.id, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 1000 * 60 * 60 * 24 * 30,
-    });
+function isOriginAllowed(origin) {
+  const value = String(origin || '').replace(/\/+$/, '');
+  if (!value) return false;
+  if (allowedOrigins.includes(value)) return true;
+  if (LOCAL_ORIGIN.test(value)) return true;
+
+  if (allowedOriginRegex) {
+    try {
+      return new RegExp(allowedOriginRegex).test(value);
+    } catch (error) {
+      console.warn('[TENZ] CORS_ORIGINS_REGEX no es una expresión válida.');
+    }
   }
 
-  req.session = session;
+  return false;
+}
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (origin) res.setHeader('Vary', 'Origin');
+
+  if (origin && isOriginAllowed(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, X-Guest-Token'
+    );
+    res.setHeader('Access-Control-Expose-Headers', 'X-Guest-Token');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+
+  if (req.method === 'OPTIONS') return res.status(204).end();
   next();
-}
-
-function currentUser(req) {
-  // Usuarios autenticados con Supabase Auth.
-  if (req.session.authUser) return req.session.authUser;
-
-  // Cuenta demo local que mantiene la tienda sin configuración externa.
-  if (!req.session.userId) return null;
-  return users.find((user) => user.id === req.session.userId) || null;
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Middleware y recursos estáticos                                           */
-/* -------------------------------------------------------------------------- */
-
-app.use(express.json({ limit: '64kb' }));
-app.use(sessionMiddleware);
-app.use('/css', express.static(CSS_DIR, { maxAge: '1h' }));
-app.use('/js', express.static(PUBLIC_DIR, { maxAge: '1h' }));
-app.use('/Imagenes', express.static(IMAGES_DIR));
-app.use('/scripts', express.static(SCRIPTS_DIR));
-
-app.get('/favicon.svg', (req, res) => {
-  res.type('image/svg+xml').send(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#111315"/><path d="M14 16h36v10H39v22H25V26H14Z" fill="#FF4D00"/></svg>'
-  );
 });
 
 /* -------------------------------------------------------------------------- */
-/*  API: catálogo                                                             */
+/*  Middleware y API: catálogo                                                */
 /* -------------------------------------------------------------------------- */
+
+app.use(express.json({ limit: '64kb' }));
+app.use(identityMiddleware);
 
 app.use('/api/products', productsRouter);
 
@@ -320,7 +301,7 @@ app.post('/api/auth/register', async (req, res, next) => {
   if (password.length < 8) {
     return next(httpError(400, 'La contraseña necesita al menos 8 caracteres.'));
   }
-  if (users.some((user) => user.email === email)) {
+  if (email === DEMO_EMAIL) {
     return next(httpError(409, 'Ya existe una cuenta con ese correo.'));
   }
 
@@ -351,13 +332,13 @@ app.post('/api/auth/register', async (req, res, next) => {
     if (!data.session) {
       return res.status(201).json({
         user,
+        session: null,
         requiresConfirmation: true,
         message: 'Te enviamos un correo para confirmar tu cuenta antes de entrar.',
       });
     }
 
-    req.session.authUser = user;
-    res.status(201).json({ user });
+    res.status(201).json({ user, session: sessionPayload(data.session) });
   } catch (error) {
     next(error);
   }
@@ -371,15 +352,17 @@ app.post('/api/auth/login', async (req, res, next) => {
     return next(httpError(401, 'Correo o contraseña incorrectos.'));
   }
 
-  // La cuenta demo sigue siendo local para que el proyecto funcione sin
-  // credenciales de Supabase. El resto de cuentas se validan en Supabase Auth.
-  const demoUser = users.find((entry) => entry.email === email);
-  if (demoUser) {
-    if (!verifyPassword(password, demoUser.salt, demoUser.hash)) {
-      return next(httpError(401, 'Correo o contraseña incorrectos.'));
+  // Cuenta demo local: no existe en Supabase, se autentica con token firmado.
+  if (email === DEMO_EMAIL) {
+    const demo = demoLogin(email, password);
+    if (!demo) return next(httpError(401, 'Correo o contraseña incorrectos.'));
+
+    try {
+      const token = signDemoToken(demo);
+      return res.json({ user: publicUser(demo), token, tokenType: 'demo' });
+    } catch (error) {
+      return next(error);
     }
-    req.session.userId = demoUser.id;
-    return res.json({ user: publicUser(demoUser) });
   }
 
   let supabase;
@@ -395,21 +378,22 @@ app.post('/api/auth/login', async (req, res, next) => {
     if (error) return next(supabaseAuthError(error));
     if (!data.user) return next(httpError(502, 'Supabase no devolvió el usuario autenticado.'));
 
-    req.session.authUser = publicAuthUser(data.user);
-    res.json({ user: req.session.authUser });
+    res.json({
+      user: publicAuthUser(data.user),
+      session: sessionPayload(data.session),
+    });
   } catch (error) {
     next(error);
   }
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  req.session.userId = null;
-  req.session.authUser = null;
+  // Sin sesión en el servidor: el cliente borra su token de Supabase (o el demo).
   res.json({ ok: true });
 });
 
 app.get('/api/auth/me', (req, res) => {
-  res.json({ user: publicUser(currentUser(req)) });
+  res.json({ user: publicUser(req.session && req.session.authUser) });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -418,7 +402,7 @@ app.get('/api/auth/me', (req, res) => {
 
 app.get('/api/orders', async (req, res, next) => {
   try {
-    const user = currentUser(req);
+    const user = req.session && req.session.authUser;
     if (!user) return next(httpError(401, 'Inicia sesión para ver tus pedidos.'));
     res.json({ orders: await listOrders(user) });
   } catch (error) {
@@ -483,54 +467,17 @@ app.post('/api/orders', async (req, res, next) => {
 
 app.get('/api/health', async (req, res, next) => {
   try {
-    res.json({ ok: true, products: await countProducts(), uptime: process.uptime() });
+    res.json({
+      ok: true,
+      products: await countProducts(),
+      uptime: process.uptime(),
+      auth: isSupabaseAuthConfigured(),
+      demoAuth: isDemoAuthConfigured(),
+    });
   } catch (error) {
     next(error);
   }
 });
-
-/* -------------------------------------------------------------------------- */
-/*  Páginas HTML                                                              */
-/* -------------------------------------------------------------------------- */
-
-const PAGES = {
-  '/': 'login.html',
-  '/index.html': 'index.html',
-  '/login': 'login.html',
-  '/login.html': 'login.html',
-
-  '/Registro.html': 'Registro.html',
-  '/Solicitud.html': 'Solicitud.html',
-  '/Restablecer.html': 'Restablecer.html',
-
-  '/catalog': 'catalog.html',
-  '/catalog.html': 'catalog.html',
-  '/product': 'product.html',
-  '/product.html': 'product.html',
-  '/cart': 'cart.html',
-  '/cart.html': 'cart.html',
-};
-
-for (const [route, file] of Object.entries(PAGES)) {
-  app.get(route, (req, res) => res.sendFile(path.join(ROOT, file)));
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Datos de demostración                                                     */
-/* -------------------------------------------------------------------------- */
-
-(function seedDemo() {
-  const { salt, hash } = hashPassword('tenz1234');
-  const demoUser = {
-    id: 'usr_demo_001',
-    name: 'Alex Demo',
-    email: 'demo@tenz.mx',
-    salt,
-    hash,
-    createdAt: '2026-09-01T18:00:00.000Z',
-  };
-  users.push(demoUser);
-})();
 
 /* -------------------------------------------------------------------------- */
 /*  Manejo de 404 y errores                                                   */
@@ -541,7 +488,7 @@ app.use('/api', (req, res) => {
 });
 
 app.use((req, res) => {
-  res.status(404).type('text/plain').send('404 — Página no encontrada. Vuelve a /');
+  res.status(404).type('text/plain').send('404 — Página no encontrada.');
 });
 
 app.use((err, req, res, next) => {
@@ -556,64 +503,72 @@ app.use((err, req, res, next) => {
 
   if (status >= 500) console.error('[TENZ]', err);
 
-  if (req.path.startsWith('/api')) {
-    return res.status(status).json({ error: message });
-  }
-  res.status(status).type('text/plain').send(message);
+  res.status(status).json({ error: message });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`TENZ listo en http://localhost:${PORT}`);
-  console.log('Cuenta demo: demo@tenz.mx / tenz1234');
-  console.log(
-    `[TENZ] PostgreSQL Supabase: ${poolInfo.mode} · ${poolInfo.host}:${poolInfo.port} · pool ${poolInfo.max}`
-  );
+/* -------------------------------------------------------------------------- */
+/*  Desarrollo local                                                          */
+/*  En Vercel la app se exporta y la plataforma maneja las peticiones.        */
+/* -------------------------------------------------------------------------- */
 
-  testConnection().then((result) => {
-    if (result.ok) {
-      console.log(`[TENZ] Conexión PostgreSQL OK (${result.mode}) a las ${result.serverTime}`);
-    } else {
-      console.warn(`[TENZ] No se pudo conectar a PostgreSQL: ${result.error}`);
-    }
-  });
-
-  if (!isSupabaseAuthConfigured()) {
-    console.warn(
-      '[TENZ] Supabase Auth sin configurar: agrega SUPABASE_ANON_KEY al .env para habilitar login y registro reales.'
+if (require.main === module) {
+  const server = app.listen(PORT, () => {
+    console.log(`TENZ API lista en http://localhost:${PORT}`);
+    console.log('Cuenta demo: demo@tenz.mx / tenz1234');
+    console.log(
+      `[TENZ] PostgreSQL Supabase: ${poolInfo.mode} · ${poolInfo.host}:${poolInfo.port} · pool ${poolInfo.max}`
     );
-  }
-});
 
-let shuttingDown = false;
+    testConnection().then((result) => {
+      if (result.ok) {
+        console.log(`[TENZ] Conexión PostgreSQL OK (${result.mode}) a las ${result.serverTime}`);
+      } else {
+        console.warn(`[TENZ] No se pudo conectar a PostgreSQL: ${result.error}`);
+      }
+    });
 
-function shutdown(signal) {
-  if (shuttingDown) return;
-  shuttingDown = true;
-
-  console.log(`[TENZ] Cerrando servidor (${signal})…`);
-
-  const forceExit = setTimeout(() => {
-    console.error('[TENZ] Cierre forzado.');
-    process.exit(1);
-  }, 10_000);
-
-  server.close(async () => {
-    try {
-      await closePool();
-    } catch (error) {
-      console.error('[TENZ] Error al cerrar el pool:', error.message);
-    } finally {
-      clearTimeout(forceExit);
-      process.exit(0);
+    if (!isSupabaseAuthConfigured()) {
+      console.warn(
+        '[TENZ] Supabase Auth sin configurar: agrega SUPABASE_PUBLISHABLE_KEY al .env.'
+      );
+    }
+    if (!isDemoAuthConfigured()) {
+      console.warn('[TENZ] Cuenta demo deshabilitada: falta AUTH_SECRET en el .env.');
     }
   });
 
-  // Cierra conexiones keep-alive inactivas para que server.close() no espere.
-  if (typeof server.closeIdleConnections === 'function') {
-    server.closeIdleConnections();
+  let shuttingDown = false;
+
+  function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+
+    console.log(`[TENZ] Cerrando servidor (${signal})…`);
+
+    const forceExit = setTimeout(() => {
+      console.error('[TENZ] Cierre forzado.');
+      process.exit(1);
+    }, 10_000);
+
+    server.close(async () => {
+      try {
+        await closePool();
+      } catch (error) {
+        console.error('[TENZ] Error al cerrar el pool:', error.message);
+      } finally {
+        clearTimeout(forceExit);
+        process.exit(0);
+      }
+    });
+
+    // Cierra conexiones keep-alive inactivas para que server.close() no espere.
+    if (typeof server.closeIdleConnections === 'function') {
+      server.closeIdleConnections();
+    }
   }
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-
+module.exports = app;

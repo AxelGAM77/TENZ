@@ -1170,6 +1170,19 @@ p {
   color: var(--volt);
 }
 
+.grid-error__hint {
+  display: inline-block;
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.grid-error__hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95em;
+}
+
 .empty-state {
   padding: clamp(3rem, 8vw, 6rem) 1rem;
   border: 1px dashed var(--line-strong);

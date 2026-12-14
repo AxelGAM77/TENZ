@@ -18,6 +18,88 @@
   const page = document.body.dataset.page || 'home';
   const MAX_QTY = 10;
 
+  /* ------------------------------------------------------------------------ */
+  /*  Configuración y credenciales del navegador                               */
+  /*  El API vive en otro dominio (Vercel), por eso se usa un token Bearer y   */
+  /*  un identificador de invitado propio en lugar de cookies de sesión.      */
+  /* ------------------------------------------------------------------------ */
+
+  const CONFIG = window.TENZ_CONFIG || {};
+  const API_URL = String(CONFIG.apiUrl || '').replace(/\/+$/, '');
+  const GUEST_TOKEN_KEY = 'tenz-guest-token';
+  const DEMO_TOKEN_KEY = 'tenz-demo-token';
+  let memoryGuestToken = null;
+
+  function randomToken() {
+    return window.crypto && typeof window.crypto.randomUUID === 'function'
+      ? window.crypto.randomUUID()
+      : `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+  }
+
+  function getGuestToken() {
+    try {
+      let token = window.localStorage.getItem(GUEST_TOKEN_KEY);
+      if (!token || !/^[A-Za-z0-9_-]{16,64}$/.test(token)) {
+        token = randomToken();
+        window.localStorage.setItem(GUEST_TOKEN_KEY, token);
+      }
+      return token;
+    } catch (error) {
+      // Sin localStorage (modo privado): al menos se mantiene durante la página.
+      if (!memoryGuestToken) memoryGuestToken = randomToken();
+      return memoryGuestToken;
+    }
+  }
+
+  function getSupabaseClient() {
+    return window.supabaseClient || null;
+  }
+
+  /** Resuelve con `fallback` si la promesa tarda más de `ms` (CDN bloqueado, red lenta). */
+  function withTimeout(promise, ms, fallback) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      };
+      const timer = setTimeout(() => finish(fallback), ms);
+      promise.then(finish, () => finish(fallback));
+    });
+  }
+
+  async function getAccessToken() {
+    try {
+      const demo = window.localStorage.getItem(DEMO_TOKEN_KEY);
+      if (demo) return demo;
+    } catch (error) {
+      /* sin almacenamiento local */
+    }
+
+    const client = getSupabaseClient();
+    if (!client) return null;
+
+    try {
+      // Si Supabase no responde, la página no debe quedarse cargando.
+      const result = await withTimeout(client.auth.getSession(), 2500, null);
+      if (!result || !result.data || !result.data.session) return null;
+      return result.data.session.access_token;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /** Prefija la URL del API solo a los recursos que sirve el backend. */
+  function assetUrl(value) {
+    const url = String(value || '');
+    if (!url) return url;
+    if (/^(https?:|data:|blob:)/i.test(url)) return url;
+    if (url.startsWith('/api/')) return `${API_URL}${url}`;
+    return url;
+  }
+
   const state = {
     user: null,
     cart: null,
@@ -73,11 +155,28 @@
   }
 
   async function api(path, { method = 'GET', body } = {}) {
-    const response = await fetch(path, {
+    const url = /^https?:\/\//i.test(path) ? path : `${API_URL}${path}`;
+    const headers = { 'X-Guest-Token': getGuestToken() };
+    if (body) headers['Content-Type'] = 'application/json';
+
+    const token = await getAccessToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const response = await fetch(url, {
       method,
-      credentials: 'same-origin',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
+    }).catch((error) => {
+      console.error(
+        `[TENZ] No se pudo conectar con el API en ${url}. ` +
+          'Verifica que el backend esté corriendo y que la URL de js/config.js sea correcta.',
+        error
+      );
+      const networkError = new Error(
+        `No pudimos conectar con el API (${API_URL || 'URL no configurada'}).`
+      );
+      networkError.cause = error;
+      throw networkError;
     });
 
     const text = await response.text();
@@ -278,10 +377,39 @@
     try {
       const data = await api('/api/auth/me');
       state.user = data.user;
+      if (!data.user) {
+        try {
+          window.localStorage.removeItem(DEMO_TOKEN_KEY);
+        } catch (error) {
+          /* sin almacenamiento local */
+        }
+      }
     } catch (error) {
       state.user = null;
     }
     updateAccountChrome();
+  }
+
+  async function signOut() {
+    try {
+      window.localStorage.removeItem(DEMO_TOKEN_KEY);
+    } catch (error) {
+      /* sin almacenamiento local */
+    }
+
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client.auth.signOut();
+      } catch (error) {
+        /* la sesión local ya se limpió */
+      }
+    }
+
+    state.user = null;
+    state.cart = null;
+    updateAccountChrome();
+    updateCartBadge();
   }
 
   function updateCartBadge() {
@@ -318,7 +446,7 @@
    * esas; mientras no existan, se generan las tres vistas SVG de respaldo.
    */
   function fallbackArtUrl(productId, view = 'lateral') {
-    const base = `/api/products/${encodeURIComponent(productId)}/art.svg`;
+    const base = `${API_URL}/api/products/${encodeURIComponent(productId)}/art.svg`;
     return view && view !== 'lateral' ? `${base}?view=${encodeURIComponent(view)}` : base;
   }
 
@@ -327,15 +455,17 @@
   }
 
   function applyMediaImage(img, url, { fallback = '', containerSelector = '[data-media-frame]' } = {}) {
-    if (!img || !url) return;
-    if (fallback && fallback !== url) {
-      img.dataset.fallbackSrc = fallback;
+    const src = assetUrl(url);
+    if (!img || !src) return;
+    const fallbackSrc = assetUrl(fallback);
+    if (fallbackSrc && fallbackSrc !== src) {
+      img.dataset.fallbackSrc = fallbackSrc;
     } else {
       delete img.dataset.fallbackSrc;
     }
-    img.src = url;
+    img.src = src;
     const frame = img.closest(containerSelector) || img.parentElement;
-    if (frame) frame.classList.toggle('has-photo', isStorageMediaUrl(url));
+    if (frame) frame.classList.toggle('has-photo', isStorageMediaUrl(src));
   }
 
   function setupMediaFallback() {
@@ -371,6 +501,7 @@
         })
         .map((image) => ({
           ...image,
+          url: assetUrl(image.url),
           fallbackUrl: fallbackArtUrl(product.id, image.view || 'lateral'),
         }));
     }
@@ -388,7 +519,7 @@
     return (
       images.find((image) => image.view === view) ||
       images[0] ||
-      { url: product.art }
+      { url: assetUrl(product.art) }
     ).url;
   }
 
@@ -407,7 +538,7 @@
       ? '<span class="product-card__low">Últimos pares</span>'
       : '';
     const fallback = fallbackArtUrl(product.id);
-    const src = product.art || fallback;
+    const src = assetUrl(product.art || fallback);
     const hasPhoto = isStorageMediaUrl(src);
 
     return `
@@ -461,6 +592,7 @@
     $$,
     page,
     MAX_QTY,
+    apiUrl: API_URL,
     state,
     formatMoney,
     formatDate,
@@ -468,6 +600,9 @@
     escapeHtml,
     debounce,
     api,
+    assetUrl,
+    getGuestToken,
+    signOut,
     toast,
     showFormError,
     hideFormError,

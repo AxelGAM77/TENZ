@@ -10,6 +10,7 @@
     state,
     escapeHtml,
     api,
+    assetUrl,
     fallbackArtUrl,
     isStorageMediaUrl,
     applyMediaImage,
@@ -84,7 +85,7 @@
             ? productImage(repProduct)
             : null;
           const fallback = repArt || fallbackArtUrl(artId);
-          const art = category.image || fallback;
+          const art = assetUrl(category.image || fallback);
           const hasPhoto = isStorageMediaUrl(art);
           return `
             <a class="category-card category-card--${tone}${hasPhoto ? ' has-photo' : ''}" data-media-frame href="/catalog.html?category=${encodeURIComponent(category.name)}">
@@ -101,7 +102,7 @@
     } catch (error) {
       if (grid) {
         grid.innerHTML = `
-          <p class="grid-error">No pudimos cargar los drops. <a class="text-link" href="/">Reintentar</a></p>`;
+          <p class="grid-error">No pudimos cargar los drops. <a class="text-link" href="/index.html">Reintentar</a></p>`;
         grid.removeAttribute('aria-busy');
       }
       if (categoryGrid) {

@@ -3,24 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Catálogo — TENZ</title>
-  <meta name="description" content="Explora todos los tenis TENZ: running, basketball y lifestyle. Filtra por talla, categoría y precio.">
+  <title>Tu carrito — TENZ</title>
+  <meta name="description" content="Consulta tus productos, cantidades y resumen de compra en TENZ.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>try { if (localStorage.getItem('tenz-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (error) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Instrument+Sans:wght@400..700&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="/css/catalog.css">
+  <link rel="stylesheet" href="/css/cart.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/js/env.js" defer></script>
+  <script src="/js/config.js" defer></script>
+  <script src="/js/auth/supabaseClient.js" defer></script>
   <script src="/js/shared.js" defer></script>
-  <script src="/js/catalog.js" defer></script>
+  <script src="/js/cart.js" defer></script>
 </head>
-<body data-page="catalog">
+<body data-page="cart">
   <a class="skip-link" href="#main">Ir al contenido</a>
 
   <header class="site-header" data-site-header>
     <div class="header__inner container">
-      <a class="wordmark" href="/" aria-label="TENZ, ir al inicio">
+      <a class="wordmark" href="/index.html" aria-label="TENZ, ir al inicio">
         <span class="wordmark__text">TENZ</span>
         <span class="wordmark__mark" aria-hidden="true"></span>
       </a>
@@ -59,7 +63,7 @@
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg>
           <span class="header-account__label" data-account-label>Entrar</span>
         </a>
-        <a class="header-cart" href="/cart.html" aria-label="Ver carrito">
+        <a class="header-cart" href="/cart.html" aria-label="Ver carrito" aria-current="page">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V6.3a3 3 0 0 1 6 0V8"/></svg>
           <span class="header-cart__count" data-cart-count hidden>0</span>
         </a>
@@ -73,62 +77,52 @@
   <main id="main" class="page">
     <div class="container">
       <nav class="breadcrumb" aria-label="Ruta de navegación">
-        <a href="/">Inicio</a>
+        <a href="/index.html">Inicio</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">Catálogo</span>
+        <span aria-current="page">Carrito</span>
       </nav>
 
       <header class="page-head">
         <div class="page-head__text">
-          <h1>Catálogo</h1>
-          <p class="page-head__meta" data-results-count>Reuniendo los pares…</p>
+          <h1>Tu carrito</h1>
+          <p class="page-head__meta" data-cart-meta aria-live="polite">Consulta los pares de tu compra.</p>
         </div>
-        <p class="page-head__note">Envío gratis desde $2,500</p>
+        <a class="btn btn--outline" href="/catalog.html">Seguir comprando</a>
       </header>
 
-      <div class="catalog" data-catalog>
-        <div class="catalog__filters-bar">
-          <button class="btn btn--outline filters__toggle" type="button" data-filters-toggle aria-expanded="false" aria-controls="filters-panel">
-            Filtros
-          </button>
-        </div>
+      <p class="grid-loading" data-cart-loading role="status">Cargando carrito…</p>
+      <div class="cart-error" data-cart-error role="alert" hidden>
+        <p data-cart-error-message></p>
+        <button class="btn btn--outline" type="button" data-cart-retry>Reintentar</button>
+      </div>
 
-        <aside class="filters" id="filters-panel" data-filters aria-label="Filtros del catálogo">
-          <div class="filters__head">
-            <h2>Filtros</h2>
-            <button class="filters__clear" type="button" data-clear-filters>Limpiar</button>
-          </div>
-          <div class="filters__body" data-filters-body>
-            <p class="grid-loading">Cargando filtros…</p>
-          </div>
-        </aside>
+      <div class="empty-state" data-cart-empty hidden>
+        <p class="empty-state__kicker">0 productos</p>
+        <h2>Tu carrito está vacío.</h2>
+        <p>Encuentra tu próximo par en el catálogo TENZ.</p>
+        <a class="btn btn--primary" href="/catalog.html">Explorar catálogo</a>
+      </div>
 
-        <section class="catalog__main" aria-label="Resultados del catálogo">
-          <div class="catalog__toolbar">
-            <label class="catalog__sort" for="catalog-sort">Ordenar
-              <select id="catalog-sort" data-sort>
-                <option value="featured">Destacados</option>
-                <option value="newest">Más nuevos</option>
-                <option value="price-asc">Precio: menor a mayor</option>
-                <option value="price-desc">Precio: mayor a menor</option>
-                <option value="name">Nombre A–Z</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="active-filters" data-active-filters></div>
-
-          <div class="product-grid product-grid--catalog" data-product-grid aria-busy="true">
-            <p class="grid-loading">Cargando catálogo…</p>
-          </div>
-
-          <div class="empty-state" data-empty hidden>
-            <p class="empty-state__kicker">0 resultados</p>
-            <h2>Nada por aquí.</h2>
-            <p>No encontramos pares con esos filtros. Prueba con otra talla, otro precio o limpia la búsqueda.</p>
-            <button class="btn btn--primary" type="button" data-clear-filters>Limpiar filtros</button>
-          </div>
+      <div class="cart-layout" data-cart-layout hidden>
+        <section class="cart-products" aria-labelledby="cart-products-title">
+          <h2 id="cart-products-title">Productos</h2>
+          <ul class="cart-items" data-cart-items></ul>
         </section>
+
+        <aside class="cart-summary" aria-labelledby="cart-summary-title">
+          <h2 id="cart-summary-title">Resumen de compra</h2>
+          <div class="cart-shipping">
+            <p data-cart-shipping-message>Consulta el envío de tu compra.</p>
+            <progress data-cart-shipping-progress aria-label="Progreso hacia el envío gratis" max="1" value="0"></progress>
+          </div>
+          <dl class="cart-totals">
+            <div><dt>Subtotal</dt><dd data-cart-subtotal>—</dd></div>
+            <div><dt>Envío</dt><dd data-cart-shipping>—</dd></div>
+            <div class="cart-totals__total"><dt>Total</dt><dd data-cart-total>—</dd></div>
+          </dl>
+          <button class="btn btn--primary btn--block" type="button" data-cart-checkout disabled>Continuar compra</button>
+          <p class="cart-item__stock" style="margin-top: .75rem">El proceso de compra se habilitará al integrar los pedidos.</p>
+        </aside>
       </div>
     </div>
   </main>
@@ -136,7 +130,7 @@
   <footer class="site-footer">
     <div class="footer__inner container">
       <div class="footer__brand">
-        <a class="wordmark wordmark--footer" href="/" aria-label="TENZ, ir al inicio">
+        <a class="wordmark wordmark--footer" href="/index.html" aria-label="TENZ, ir al inicio">
           <span class="wordmark__text">TENZ</span>
           <span class="wordmark__mark" aria-hidden="true"></span>
         </a>

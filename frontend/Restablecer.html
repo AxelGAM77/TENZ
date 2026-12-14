@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es-MX" data-theme="light">
+<html lang="es">
 <head>
-  <meta charset="utf-8">
+   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Iniciar Sesion | TENZ</title>
-  <meta name="description" content="Entra a tu cuenta TENZ para seguir tus pedidos y guardar tus pares favoritos.">
+  <title>Restablecer Contraseña | TENZ</title>
+  <meta name="description" content="Solicita la recuperación de tu contraseña en TENZ.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>try { if (localStorage.getItem('tenz-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (error) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,55 +12,96 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Instrument+Sans:wght@400..700&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/login.css">
-  <script src="/js/shared.js" defer></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/js/env.js" defer></script>
+  <script src="/js/config.js" defer></script>
+  <script src="/js/auth/supabaseClient.js" defer></script>
+  <script src="/js/auth/verContra.js" defer></script>
+  <script src="/js/auth/Restablecer.js" defer></script>
 </head>
 <body data-page="login">
   <a class="skip-link" href="#main">Ir al contenido</a>
 
   <header class="site-header" data-site-header>
     <div class="header__inner container">
-      <a class="wordmark" href="/login.html">
+      <a class="wordmark" href="/Restablecer.html">
         <span class="wordmark__text">TENZ</span>
         <span class="wordmark__mark" aria-hidden="true"></span>
       </a>
+    </div>
   </header>
-
-   <video autoplay muted loop playsinline class="video-fondo">
-        <source src="/Imagenes/VideoFondoLogin.mp4" type="video/mp4">
+    <video autoplay muted loop playsinline class="video-fondo">
+        <source src="/Imagenes/VideoLogin2.mp4" type="video/mp4">
         Tu navegador no soporta videos.
         <img src="/Imagenes/Asterisco neón verde lima.png">
     </video>
     <main class="login">
         <section class="login-container">
-            <h1 class="login-title">Iniciar Sesión</h1>
-            <form class="form" id="loginForm">
-               <div class="form-field">
-                    <label class="form-label" for="loginUser">Correo:</label>
-                    <input class="form-input" type="email" id="loginUser" placeholder="Ej. Axelito@example.com" required>
-                </div>
+            <h1 class="login-title">Restablecer Contraseña</h1>
+            
+            <form class="form" id="resetPasswordForm">
+
                 <div class="form-field">
-                    <label class="form-label" for="loginPassword">Contraseña:</label>
+                    <label class="form-label" for="password">
+                        Nueva Contraseña:
+                    </label>
+
                     <div class="password-container">
-                        <input class="form-input" type="password" id="loginPassword" minlength="8" placeholder="••••••••" required>
-                        <button class= "view-pass" type="button" id="togglePassword"><i class="fa-solid fa-eye"></i></button>
+                        <input
+                            class="form-input"
+                            type="password"
+                            id="password"
+                            minlength="8"
+                            placeholder="••••••••"
+                            required
+                        >
+
+                        <button class="view-pass" type="button" id="togglePassword">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
                     </div>
                 </div>
-                <button class="form-button" type="submit">Iniciar Sesión</button>
+
+                <div class="form-field">
+                    <label class="form-label" for="Repeat-password">
+                        Repite la Contraseña:
+                    </label>
+
+                    <div class="password-container">
+                        <input
+                            class="form-input"
+                            type="password"
+                            id="Repeat-password"
+                            minlength="8"
+                            placeholder="••••••••"
+                            required
+                        >
+
+                        <button class="view-pass" type="button" id="toggleRepeatPassword">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="form-button" type="submit">
+                    Cambiar Contraseña
+                </button>
+
+                <p id="resetMessage" role="status" aria-live="polite"></p>
+
             </form>
             <nav class="login-nav">
+                <a class="login-link" href="/login.html" >¿Ya tienes una cuenta? <span class="acentoYellow"> Iniciar Sesión</span></a>
                 <a class="login-link" href="/Registro.html" >¿No tienes cuenta?<span class="acentoYellow"> Regístrate aquí</span></a>
-                <a class="login-link" href="/Solicitud.html">¿Olvidaste tu contraseña?<span class="acentoYellow"> Restablecer</span></a>
             </nav>
         </section>
-        <script src="/scripts/verContra.js"></script>
-        <script src="/scripts/Login.js"></script>
     </main>
 
-  <footer class="site-footer">
+   <footer class="site-footer">
     <div class="footer__inner container">
       <div class="footer__brand">
-        <a class="wordmark wordmark--footer" href="/" aria-label="TENZ, ir al inicio">
+        <a class="wordmark wordmark--footer" href="/index.html" aria-label="TENZ, ir al inicio">
           <span class="wordmark__text">TENZ</span>
           <span class="wordmark__mark" aria-hidden="true"></span>
         </a>

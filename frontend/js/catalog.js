@@ -37,7 +37,12 @@
       meta = await api('/api/meta');
       state.meta = meta;
     } catch (error) {
-      grid.innerHTML = '<p class="grid-error">No pudimos cargar el catálogo. <a class="text-link" href="/catalog.html">Reintentar</a></p>';
+      const isLocalDev = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+      const detail = error && error.message ? escapeHtml(error.message) : '';
+      const hint = isLocalDev
+        ? `<br><small class="grid-error__hint">${detail}<br>API: ${escapeHtml(window.TENZ.apiUrl || 'sin configurar')} · ¿está corriendo el backend? (<code>./dev.sh</code>)</small>`
+        : '';
+      grid.innerHTML = `<p class="grid-error">No pudimos cargar el catálogo. <a class="text-link" href="/catalog.html">Reintentar</a>${hint}</p>`;
       grid.removeAttribute('aria-busy');
       filtersBody.innerHTML = '';
       return;

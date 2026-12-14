@@ -3,7 +3,7 @@
 <head>
    <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Restablecer Contraseña | TENZ</title>
+  <title>Recuperar Contraseña | TENZ</title>
   <meta name="description" content="Solicita la recuperación de tu contraseña en TENZ.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script>try { if (localStorage.getItem('tenz-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (error) {}</script>
@@ -12,91 +12,49 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Instrument+Sans:wght@400..700&display=swap">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/login.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/js/env.js" defer></script>
+  <script src="/js/config.js" defer></script>
+  <script src="/js/auth/supabaseClient.js" defer></script>
+  <script src="/js/auth/Recuperar.js" defer></script>
 </head>
 <body data-page="login">
   <a class="skip-link" href="#main">Ir al contenido</a>
-
   <header class="site-header" data-site-header>
     <div class="header__inner container">
-      <a class="wordmark" href="/Restablecer.html">
+      <a class="wordmark" href="/Solicitud.html">
         <span class="wordmark__text">TENZ</span>
         <span class="wordmark__mark" aria-hidden="true"></span>
       </a>
     </div>
   </header>
     <video autoplay muted loop playsinline class="video-fondo">
-        <source src="/Imagenes/VideoLogin2.mp4" type="video/mp4">
+        <source src="/Imagenes/VideoRecuperarContra.mp4" type="video/mp4">
         Tu navegador no soporta videos.
         <img src="/Imagenes/Asterisco neón verde lima.png">
     </video>
     <main class="login">
         <section class="login-container">
-            <h1 class="login-title">Restablecer Contraseña</h1>
-            
-            <form class="form" id="resetPasswordForm">
-
-                <div class="form-field">
-                    <label class="form-label" for="password">
-                        Nueva Contraseña:
-                    </label>
-
-                    <div class="password-container">
-                        <input
-                            class="form-input"
-                            type="password"
-                            id="password"
-                            minlength="8"
-                            placeholder="••••••••"
-                            required
-                        >
-
-                        <button class="view-pass" type="button" id="togglePassword">
-                            <i class="fa-solid fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="form-field">
-                    <label class="form-label" for="Repeat-password">
-                        Repite la Contraseña:
-                    </label>
-
-                    <div class="password-container">
-                        <input
-                            class="form-input"
-                            type="password"
-                            id="Repeat-password"
-                            minlength="8"
-                            placeholder="••••••••"
-                            required
-                        >
-
-                        <button class="view-pass" type="button" id="toggleRepeatPassword">
-                            <i class="fa-solid fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <button class="form-button" type="submit">
-                    Cambiar Contraseña
-                </button>
-
+            <h1 class="login-title">Solicitud de Recuperación</h1>
+            <form class="form" id="resetRequestForm">
                 <p id="resetMessage" role="status" aria-live="polite"></p>
-
+                 <div class="form-field">
+                    <label class="form-label" for="email">Correo Electrónico:</label>
+                    <input class="form-input" type="email" id="email" placeholder="Ej. usuario@gmail.com" required>
+                </div>
+                <button class="form-button" type="submit">Enviar Correo</button>
             </form>
             <nav class="login-nav">
                 <a class="login-link" href="/login.html" >¿Ya tienes una cuenta? <span class="acentoYellow"> Iniciar Sesión</span></a>
                 <a class="login-link" href="/Registro.html" >¿No tienes cuenta?<span class="acentoYellow"> Regístrate aquí</span></a>
             </nav>
         </section>
-        <script src="/scripts/verContra.js"></script>
     </main>
 
-   <footer class="site-footer">
+    <footer class="site-footer">
     <div class="footer__inner container">
       <div class="footer__brand">
-        <a class="wordmark wordmark--footer" href="/" aria-label="TENZ, ir al inicio">
+        <a class="wordmark wordmark--footer" href="/index.html" aria-label="TENZ, ir al inicio">
           <span class="wordmark__text">TENZ</span>
           <span class="wordmark__mark" aria-hidden="true"></span>
         </a>
@@ -141,9 +99,5 @@
   </footer>
 
   <div class="toast-region" data-toast-region aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/scripts/supabaseClient.js"></script>
-  <script src="/scripts/verContra.js"></script>
-  <script src="/scripts/Restablecer.js"></script>
 </body>
 </html>

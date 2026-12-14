@@ -1,9 +1,3 @@
-HEAD
-node_modules/
-.env
-.env.*
-!.env.example
-
 # Dependencias
 node_modules/
 
@@ -14,4 +8,7 @@ node_modules/
 
 # Logs
 npm-debug.log*
-3953c49 (Implementa autenticación y recuperación de contraseña)
+
+# Python
+__pycache__/
+*.pyc

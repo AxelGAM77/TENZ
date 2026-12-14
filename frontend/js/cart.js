@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const { $, $$, api, state, formatMoney, escapeHtml, formatSize,
+  const { $, $$, api, assetUrl, state, formatMoney, escapeHtml, formatSize,
     fallbackArtUrl, updateCartBadge, toast, init } = window.TENZ;
 
   const elements = {
@@ -30,7 +30,7 @@
     const id = escapeHtml(item.id);
     const name = escapeHtml(item.name);
     const fallback = fallbackArtUrl(item.productId);
-    const art = item.art || fallback;
+    const art = assetUrl(item.art || fallback);
     const productUrl = `/product.html?id=${encodeURIComponent(item.productId)}`;
     return `
       <li class="cart-item" data-item-id="${id}">
