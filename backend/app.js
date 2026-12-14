@@ -51,6 +51,7 @@ const { httpError, cleanText } = require('./utils');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+
 app.disable('x-powered-by');
 
 /* -------------------------------------------------------------------------- */
@@ -78,7 +79,7 @@ function sessionPayload(session) {
 /*  Authorization (y el invitado en X-Guest-Token).                            */
 /* -------------------------------------------------------------------------- */
 
-const DEFAULT_ALLOWED_ORIGINS = ['https://tenz-app.vercel.app'];
+const DEFAULT_ALLOWED_ORIGINS = ['https://tenz-app-zeta.vercel.app','http://localhost:3000'];
 // Localhost, 0.0.0.0 y redes privadas: el frontend de desarrollo puede
 // servirse desde cualquier puerto e incluso desde otra máquina (celular).
 const LOCAL_ORIGIN = new RegExp(
@@ -124,20 +125,36 @@ app.use((req, res, next) => {
   const origin = req.headers.origin;
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  if (origin) res.setHeader('Vary', 'Origin');
 
+  if (origin) {
+    res.setHeader('Vary', 'Origin');
+  }
   if (origin && isOriginAllowed(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET, POST, PUT, PATCH, DELETE, OPTIONS'
+    );
+
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, X-Guest-Token'
+      'Content-Type, Authorization, X-Guest-Token, apikey'
     );
-    res.setHeader('Access-Control-Expose-Headers', 'X-Guest-Token');
+    res.setHeader(
+      'Access-Control-Expose-Headers',
+      'X-Guest-Token'
+    );
     res.setHeader('Access-Control-Max-Age', '86400');
   }
+  if (req.method === 'OPTIONS') {
+    if (!origin || !isOriginAllowed(origin)) {
+      return res.status(403).end();
+    }
 
-  if (req.method === 'OPTIONS') return res.status(204).end();
+    return res.status(204).end();
+  }
+
   next();
 });
 
