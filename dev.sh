@@ -36,6 +36,15 @@ if [ ! -d backend/node_modules ]; then
   npm --prefix backend install
 fi
 
+# Config pública del frontend: usa frontend/.env si existe; si no, valores
+# vacíos para que js/config.js caiga al API local (puerto $API_PORT).
+if [ -f frontend/.env ]; then
+  echo "· Generando js/env.js desde frontend/.env…"
+  ( cd frontend && node scripts/build-config.mjs --env-file .env )
+else
+  ( cd frontend && node scripts/build-config.mjs --local --port "$API_PORT" >/dev/null )
+fi
+
 cleanup() {
   echo
   echo "· Cerrando TENZ…"

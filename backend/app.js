@@ -79,7 +79,17 @@ function sessionPayload(session) {
 /* -------------------------------------------------------------------------- */
 
 const DEFAULT_ALLOWED_ORIGINS = ['https://tenz-app.vercel.app'];
-const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+// Localhost, 0.0.0.0 y redes privadas: el frontend de desarrollo puede
+// servirse desde cualquier puerto e incluso desde otra máquina (celular).
+const LOCAL_ORIGIN = new RegExp(
+  '^https?://(' +
+    'localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|::1|' +
+    '10(?:\\.\\d{1,3}){3}|' +
+    '192\\.168(?:\\.\\d{1,3}){2}|' +
+    '172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2}' +
+    ')(?::\\d+)?$',
+  'i'
+);
 
 function envAllowedOrigins() {
   const fromEnv = String(process.env.CORS_ORIGINS || '')

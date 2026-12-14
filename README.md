@@ -34,11 +34,14 @@ TENZ/
 │   ├── Imagenes/
 │   ├── css/
 │   ├── js/
-│   │   ├── config.js          # URL del API + clave pública de Supabase
+│   │   ├── env.js             # variables de entorno (lo genera el build)
+│   │   ├── config.js          # resuelve API URL + clave pública
 │   │   ├── shared.js          # API helper, carrito, UI común
 │   │   ├── home.js, catalog.js, product.js, cart.js
 │   │   ├── auth/              # Login, recuperación, Supabase client
 │   │   └── shoes/
+│   ├── scripts/
+│   │   └── build-config.mjs   # genera js/env.js desde variables de entorno
 │   ├── index.html
 │   ├── login.html
 │   ├── Registro.html
@@ -48,7 +51,8 @@ TENZ/
 │   ├── product.html
 │   ├── cart.html
 │   ├── favicon.svg
-│   └── vercel.json            # rewrites de rutas limpias y "/"
+│   ├── .env.example           # variables del frontend para local
+│   └── vercel.json            # build + rewrites de rutas limpias y "/"
 ├── backend/
 │   ├── routes/
 │   ├── scripts/               # seed-catalog, upload-media, sync-storage
@@ -111,6 +115,14 @@ python3 -m http.server 8080
 
 > No sirvas la raíz del repositorio (`python3 -m http.server` desde `TENZ/`): expondría `backend/.env`. Si ves `Address already in use`, ya hay un servidor corriendo en ese puerto: ciérralo o usa `./dev.sh`, que lo libera.
 
+Si arrancas la tienda a mano, genera la configuración una vez:
+
+```bash
+cd frontend
+node scripts/build-config.mjs --local        # valores vacíos → API en :3000
+node scripts/build-config.mjs --env-file .env  # o desde frontend/.env
+```
+
 `backend/.env` (no se versiona):
 
 | Variable | Obligatoria | Uso |
@@ -153,9 +165,21 @@ En `localhost` el frontend apunta a `http://localhost:3000` automáticamente. El
 1. **Add New Project** → mismo repositorio.
 2. **Root Directory:** `frontend`.
 3. **Framework Preset:** Other.
-4. **Build Command:** vacío. **Output Directory:** vacío (sirve la raíz).
-5. No requiere variables de entorno: la configuración pública vive en `frontend/js/config.js`.
+4. **Build Command:** `node scripts/build-config.mjs` (ya definido en `frontend/vercel.json`).
+   **Output Directory:** déjalo vacío: el preset "Other" sirve la raíz del proyecto.
+5. **Environment Variables** (Production y Preview):
+   - `TENZ_API_URL=https://tenz-api.vercel.app`
+   - `TENZ_SUPABASE_URL=https://<proyecto>.supabase.co`
+   - `TENZ_SUPABASE_KEY=sb_publishable_...` (clave **pública**)
 6. Deploy. La tienda queda en `https://tenz-app.vercel.app`.
+
+Durante el build, `scripts/build-config.mjs` genera `js/env.js` con esas variables. Si alguna falta:
+
+| Variable ausente | Resultado |
+|---|---|
+| `TENZ_API_URL` | En Vercel cae a `https://tenz-api.vercel.app`; en local usa el puerto 3000 |
+| `TENZ_SUPABASE_*` | Se usan los valores públicos por defecto de `js/config.js` |
+| Clave con `sb_secret_` | **El build falla** (evita exponer la clave secreta) |
 
 `frontend/vercel.json` conserva las rutas del servidor anterior:
 
@@ -164,15 +188,26 @@ En `localhost` el frontend apunta a `http://localhost:3000` automáticamente. El
 
 ### Si cambias de dominio
 
-1. Edita `frontend/js/config.js` → `apiUrl`.
+1. Cambia `TENZ_API_URL` en TENZ-APP (Vercel) y redeploy.
 2. Actualiza `CORS_ORIGINS` en TENZ-API y redeploy.
 3. Añade el dominio del frontend en Supabase → Authentication → URL Configuration.
 
-`config.js` detecta automáticamente:
+`frontend/js/config.js` resuelve la URL del API en este orden:
 
-- `localhost`, `127.0.0.1`, `*.local` y `file://` → API en `http://localhost:3000`.
-- IP privada (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`) → API en esa misma IP, puerto 3000 (útil para probar desde el celular).
-- Cualquier otro dominio → `https://tenz-api.vercel.app`.
+1. `window.TENZ_ENV.apiUrl` (generado en el build de Vercel).
+2. Si la página se sirve por HTTP o `file://` (desarrollo): `http://<mismo-host>:3000`.
+   Funciona con `localhost`, `0.0.0.0`, Live Server, una IP de la red local o el celular.
+3. Si no hay variable y la página es HTTPS: `https://tenz-api.vercel.app`.
+
+Para usar variables también en local:
+
+```bash
+cd frontend
+cp .env.example .env        # ajusta TENZ_API_URL si tu API usa otro puerto
+./dev.sh                    # detecta frontend/.env y regenera js/env.js
+```
+
+`js/env.js` está versionado con valores vacíos (modo local) y Vercel lo reescribe en cada build.
 
 ## Supabase
 
@@ -260,7 +295,8 @@ Desde `backend/`:
    Si cierras esa terminal o pulsas Ctrl+C, el API se apaga y el catálogo deja de cargar.
 2. En local, el mensaje del catálogo muestra el error exacto y la URL del API que está usando.
 3. Abre la consola del navegador: `shared.js` registra la URL exacta cuando falla la conexión o el CORS.
-4. Si abres la tienda desde un dominio desplegado, `config.js` usa `https://tenz-api.vercel.app`; si ese backend aún no existe, el catálogo fallará igual.
+4. Si la página se sirve por HTTP (localhost, `0.0.0.0`, IP de red local) y no hay `TENZ_API_URL`, el API se toma del mismo host en el puerto 3000. Si usas otro puerto, crea `frontend/.env` con `TENZ_API_URL` y ejecuta `./dev.sh`.
+5. En Vercel, revisa `TENZ_API_URL` en TENZ-APP: si falta, se usa `https://tenz-api.vercel.app`.
 
 **El botón «Entrar» no hace nada**
 
