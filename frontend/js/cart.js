@@ -1,4 +1,3 @@
-/** TENZ — Interfaz y operaciones del carrito de compras. */
 (() => {
   'use strict';
 
@@ -25,7 +24,6 @@
   let cart = null;
   let busy = false;
 
-  // Renderiza una tarjeta utilizando los valores que devuelve la API.
   function itemMarkup(item) {
     const id = escapeHtml(item.id);
     const name = escapeHtml(item.name);
@@ -79,7 +77,6 @@
     elements.meta.textContent = cart.count === 1 ? '1 par en tu carrito.' : `${cart.count} pares en tu carrito.`;
     elements.items.innerHTML = cart.items.map(itemMarkup).join('');
 
-    // Los importes y límites vienen del servidor; no se duplican sus cálculos.
     elements.subtotal.textContent = formatMoney(cart.subtotal);
     elements.shipping.textContent = !empty && cart.shipping === 0 ? 'Gratis' : formatMoney(cart.shipping);
     elements.total.textContent = formatMoney(cart.total);
@@ -90,8 +87,7 @@
       ? `Te faltan ${formatMoney(cart.remainingForFreeShipping)} para obtener envío gratis.`
       : '¡Tienes envío gratis!';
 
-    // El proceso de pedido/pago pertenece a una etapa posterior.
-    elements.checkout.disabled = true;
+    elements.checkout.disabled = empty;
   }
 
   async function loadCart() {
@@ -115,7 +111,6 @@
     }
   }
 
-  // Una sola modificación a la vez para evitar peticiones simultáneas.
   async function changeItem(item, action) {
     if (busy) return;
     const qty = item.qty + (action === 'increase' ? 1 : -1);
@@ -135,7 +130,6 @@
       if (action === 'remove') toast('Producto eliminado del carrito.');
       else toast('Cantidad actualizada.');
     } catch (error) {
-      // Si falla la operación, conserva la información anterior y permite recargar.
       showError(error);
       buttons.forEach((button, index) => { button.disabled = previous[index]; });
     } finally {
@@ -144,7 +138,77 @@
     }
   }
 
+  function setupCheckout() {
+    const dialog = $('#checkout');
+    const form = $('#delivery');
+    const fields = form.elements;
+    const submit = form.querySelector('[type="submit"]');
+    const back = $('#back-cart');
+    const error = $('#order-error');
+    fields.namedItem('name').value = state.user?.name || '';
+    fields.email.value = state.user?.email || '';
+    back.onclick = () => dialog.close();
+    dialog.oncancel = event => {
+      if (busy) event.preventDefault();
+    };
+    elements.checkout.onclick = async () => {
+      if (busy || !cart?.items.length) return;
+      busy = true;
+      clearError();
+      elements.checkout.disabled = true;
+      elements.checkout.textContent = 'Cargando…';
+      try {
+        if (fields.state.options.length === 1) {
+          const { states } = await api('/api/meta');
+          for (const name of states) fields.state.add(new Option(name, name));
+        }
+        error.hidden = true;
+        $('#due').textContent = formatMoney(cart.total);
+        dialog.showModal();
+      } catch (err) {
+        showError(err);
+      } finally {
+        busy = false;
+        elements.checkout.disabled = false;
+        elements.checkout.textContent = 'Continuar compra';
+      }
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy || !cart?.items.length) return;
+      busy = true;
+      submit.disabled = back.disabled = true;
+      submit.textContent = 'Registrando pedido…';
+      error.hidden = true;
+      try {
+        const body = Object.fromEntries(new FormData(form));
+        body.payment = 'cash';
+        body.terms = fields.terms.checked;
+        body.total = cart.total;
+        body.items = cart.items.map(({ id, qty }) => ({ id, qty }));
+        const { order } = await api('/api/orders', { method: 'POST', body });
+        dialog.close();
+        form.reset();
+        renderCart({ ...cart, items: [], count: 0, subtotal: 0, shipping: 0, total: 0 });
+        elements.empty.hidden = true;
+        elements.meta.textContent = 'Tu pedido quedó registrado.';
+        $('#order-number').textContent = 'Folio ' + order.id;
+        $('#order-total').textContent = 'Pago contra entrega de ' + formatMoney(order.total) + ' MXN';
+        $('#receipt').hidden = false;
+        $('#receipt').focus();
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+      } finally {
+        busy = false;
+        submit.disabled = back.disabled = false;
+        submit.textContent = 'Confirmar pedido';
+      }
+    };
+  }
+
   function initCart() {
+    setupCheckout();
     elements.retry.addEventListener('click', loadCart);
     elements.items.addEventListener('click', event => {
       const button = event.target.closest('button[data-action]');
@@ -155,7 +219,6 @@
       if (item) changeItem(item, button.dataset.action);
     });
 
-    // shared.js ya consulta el carrito en su arranque común.
     if (state.cart) {
       try { renderCart(state.cart); }
       catch (error) { showError(error); elements.loading.hidden = true; }

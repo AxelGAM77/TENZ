@@ -1,4 +1,3 @@
-
 const formulario = document.getElementById("resetPasswordForm");
 const password = document.getElementById("password");
 const repetirPassword = document.getElementById("Repeat-password");
@@ -8,7 +7,6 @@ const boton = formulario.querySelector('button[type="submit"]');
 
 let sesionRecuperacionValida = false;
 
-// Detectar cuando Supabase recibe el enlace de recuperación.
 const { data: authListener } =
     window.supabaseClient.auth.onAuthStateChange(
         (event, session) => {
@@ -23,7 +21,6 @@ const { data: authListener } =
         }
     );
 
-// Comprobar si existe una sesión válida.
 async function comprobarSesion() {
     try {
         const { data, error } =
@@ -57,7 +54,6 @@ async function comprobarSesion() {
 
 comprobarSesion();
 
-// Procesar el cambio de contraseña.
 formulario.addEventListener("submit", async (e) => {
     e.preventDefault();
 

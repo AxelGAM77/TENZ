@@ -31,6 +31,7 @@
   function purchase(product) {
     const form = $('#purchase');
     const feedback = $('#feedback');
+    const add = $('#add');
     for (const { size, stock } of product.sizes) {
       const label = document.createElement('label');
       const radio = document.createElement('input');
@@ -40,12 +41,12 @@
       radio.required = true;
       radio.disabled = stock < 1;
       radio.onchange = () => {
+        add.disabled = false;
         feedback.textContent = stock === 1 ? 'Último par en esta talla' : 'Talla disponible';
       };
       label.append(radio, formatSize(size));
       $('#sizes').append(label);
     }
-    const add = $('#add');
     if (!product.inStock) {
       add.disabled = true;
       add.textContent = 'Agotado';
@@ -54,15 +55,20 @@
     form.onsubmit = async event => {
       event.preventDefault();
       if (add.disabled) return;
-      const size = Number(form.elements.size.value);
+      const size = Number(new FormData(form).get('size'));
       add.disabled = true;
+      add.textContent = 'Agregando…';
       form.querySelector('fieldset').disabled = true;
       feedback.textContent = 'Agregando al carrito…';
       try {
-        await api('/api/cart', { method: 'POST', body: { productId: product.id, size, qty: 1 } });
+        const cart = await api('/api/cart', { method: 'POST', body: { productId: product.id, size, qty: 1 } });
+        if (!cart?.items?.some(item => item.productId === product.id && item.size === size && item.qty > 0)) {
+          throw new Error('No se pudo confirmar el producto. Revisa tu carrito.');
+        }
         location.assign('/cart.html');
       } catch (error) {
         feedback.textContent = error.message;
+        add.textContent = 'Agregar al carrito';
         add.disabled = false;
         form.querySelector('fieldset').disabled = false;
       }

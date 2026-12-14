@@ -1,9 +1,3 @@
-// ==========================================
-// AUTENTICACIÓN — TENZ
-// El registro y el inicio de sesión usan Supabase Auth desde el navegador.
-// La cuenta demo se valida en el API (token firmado) porque no vive en Supabase.
-// ==========================================
-
 (() => {
   'use strict';
 
@@ -41,10 +35,6 @@
     }
     return message || 'No pudimos completar la operación. Intenta de nuevo.';
   }
-
-  /* ---------------------------------------------------------------------- */
-  /*  Registro                                                              */
-  /* ---------------------------------------------------------------------- */
 
   const registerForm = document.getElementById('registerForm');
 
@@ -87,7 +77,6 @@
 
         if (error) throw error;
 
-        // Supabase oculta los correos ya registrados con un usuario sin identidades.
         if (
           Array.isArray(data.user && data.user.identities) &&
           data.user.identities.length === 0 &&
@@ -99,7 +88,6 @@
         try {
           window.localStorage.removeItem(DEMO_TOKEN_KEY);
         } catch (error) {
-          /* sin almacenamiento local */
         }
 
         if (data.session) {
@@ -121,10 +109,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------------- */
-  /*  Inicio de sesión                                                      */
-  /* ---------------------------------------------------------------------- */
-
   const loginForm = document.getElementById('loginForm');
 
   if (loginForm) {
@@ -140,7 +124,6 @@
         boton.textContent = 'Iniciando sesión…';
 
         if (correo === DEMO_EMAIL) {
-          // Cuenta demo: el API emite un token firmado, sin cookies ni memoria.
           const resultado = await window.TENZ.api('/api/auth/login', {
             method: 'POST',
             body: { email: correo, password: contrasena },
@@ -160,14 +143,12 @@
             try {
               await window.supabaseClient.auth.signOut();
             } catch (error) {
-              /* no había sesión de Supabase */
             }
           }
         } else {
           try {
             window.localStorage.removeItem(DEMO_TOKEN_KEY);
           } catch (error) {
-            /* sin almacenamiento local */
           }
 
           const { error } = await supabaseClient().auth.signInWithPassword({

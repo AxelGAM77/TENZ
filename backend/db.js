@@ -1,9 +1,3 @@
-/**
- * TENZ — Acceso a datos
- * Consultas PostgreSQL para catálogo, carrito y pedidos.
- * Todo pasa por el pool de `supabase.js` (transaction pooler).
- */
-
 'use strict';
 
 const { query, withTransaction, MEDIA_BUCKET, storagePublicUrl } = require('./supabase');
@@ -23,10 +17,6 @@ const ORDER_STATUS_LABELS = {
   cancelled: 'Cancelado',
 };
 
-/* -------------------------------------------------------------------------- */
-/*  Helpers                                                                   */
-/* -------------------------------------------------------------------------- */
-
 function fail(status, message) {
   const error = new Error(message);
   error.status = status;
@@ -39,7 +29,6 @@ function isUuid(value) {
   );
 }
 
-/** Convierte centavos enteros a pesos. */
 function money(cents) {
   return Math.round(Number(cents) || 0) / 100;
 }
@@ -48,10 +37,6 @@ function exec(text, params, client) {
   return client ? client.query(text, params) : query(text, params);
 }
 
-/**
- * URL de la imagen principal. Si el producto todavía no tiene una foto en
- * Storage se usa el arte SVG de respaldo.
- */
 const models = require('./models.json');
 
 function photo(model, index = 0) {
@@ -75,10 +60,6 @@ function artUrl(productId, storagePath) {
 function paymentLabel(method) {
   return method === 'cash' ? 'Pago contra entrega' : 'Tarjeta (demo)';
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Configuración de la tienda                                                */
-/* -------------------------------------------------------------------------- */
 
 async function getSettings(client) {
   const { rows } = await exec(
@@ -110,10 +91,6 @@ async function getStates(client) {
   );
   return rows.map((row) => row.name);
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Catálogo                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const PRODUCT_COLUMNS = `
   p.id,
@@ -178,6 +155,11 @@ const PRODUCT_FROM = `
   left join public.badges b on b.id = p.badge_id
 `;
 
+function catalogPriceCents(productId, fallback) {
+  const model = models[productId];
+  return model ? Math.round((model.salePrice ?? model.price) * 100) : fallback;
+}
+
 function mapProduct(row) {
   const model = models[row.id];
   if (model) {
@@ -188,7 +170,7 @@ function mapProduct(row) {
       description: model.description,
       story: '',
       specs: [{ label: 'Modelo', value: model.code }, { label: 'Categoría', value: row.category }],
-      price_cents: (model.salePrice ?? model.price) * 100,
+      price_cents: catalogPriceCents(row.id, row.price_cents),
       compare_at_price_cents: model.salePrice ? model.price * 100 : null,
       badge: model.salePrice ? 'Oferta' : row.badge,
       images: [0, 2, 3].map((index, position) => ({
@@ -236,8 +218,6 @@ function mapProduct(row) {
     description: row.description,
     story: row.story,
     specs,
-    // Paleta de respaldo para el SVG provisional. Cuando existan imágenes en
-    // product_images, `art` y `images` apuntan a Supabase Storage.
     colors: row.art_colors || {},
     images,
     sizes,
@@ -292,15 +272,6 @@ async function listBadges() {
   return rows;
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Carrito                                                                   */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Devuelve el carrito activo de la sesión. Los usuarios reales de Supabase
- * usan una fila por `user_id`; la cuenta demo local y los invitados usan
- * `guest_token` con el id de la cookie.
- */
 async function resolveCart(session, client) {
   const user = session && session.authUser;
   const userId = user && isUuid(user.id) ? user.id : null;
@@ -314,10 +285,9 @@ async function resolveCart(session, client) {
     );
     if (rows[0]) return rows[0];
 
-    // Al iniciar sesión, el carrito de invitado pasa a ser del usuario.
     const claimed = await exec(
       `update public.carts
-       set user_id = $1, updated_at = now()
+       set user_id = $1, guest_token = null, updated_at = now()
        where status = 'active' and guest_token = $2 and user_id is null
        returning *`,
       [userId, session.id],
@@ -326,7 +296,9 @@ async function resolveCart(session, client) {
     if (claimed.rows[0]) return claimed.rows[0];
 
     const created = await exec(
-      'insert into public.carts (user_id) values ($1) returning *',
+      `insert into public.carts (user_id) values ($1)
+       on conflict (user_id) where status = 'active' and user_id is not null
+       do update set updated_at = now() returning *`,
       [userId],
       client
     );
@@ -335,21 +307,31 @@ async function resolveCart(session, client) {
 
   const { rows } = await exec(
     `select * from public.carts
-     where status = 'active' and guest_token = $1`,
+     where status = 'active' and guest_token = $1 and user_id is null`,
     [session.id],
     client
   );
   if (rows[0]) return rows[0];
 
-  const created = await exec(
-    'insert into public.carts (guest_token) values ($1) returning *',
+  await exec(
+    `update public.carts set guest_token = null, updated_at = now()
+     where status = 'active' and guest_token = $1 and user_id is not null`,
     [session.id],
     client
   );
+  const created = await exec(
+    `insert into public.carts (guest_token) values ($1)
+     on conflict (guest_token) where status = 'active' and guest_token is not null
+     do update set updated_at = now() where carts.user_id is null returning *`,
+    [session.id],
+    client
+  );
+  if (!created.rows.length) {
+    throw fail(409, 'La sesión de invitado terminó. Actualiza la página.');
+  }
   return created.rows[0];
 }
 
-// El carrito y el pedido usan la misma ficha local sin alterar el catálogo compartido.
 function catalogItem(row) {
   const model = models[row.product_id];
   if (!model) return row;
@@ -357,7 +339,7 @@ function catalogItem(row) {
     ...row,
     name: model.name,
     colorway: model.colorway,
-    unit_price_cents: (model.salePrice ?? model.price) * 100,
+    unit_price_cents: catalogPriceCents(row.product_id, row.unit_price_cents),
     image_path: photo(model),
   };
 }
@@ -443,29 +425,34 @@ async function cartDetails(session, client) {
   };
 }
 
-async function addCartItem(session, { productId, size, qty }) {
-  const settings = await getSettings();
-  const wanted = Number.parseInt(qty, 10) || 1;
+function addCartItem(session, item) {
+  return withTransaction(client => saveCartItem(client, session, item));
+}
+
+async function saveCartItem(client, session, { productId, size, qty = 1 }) {
+  const settings = await getSettings(client);
+  const wanted = Number(qty);
   const sizeNumber = Number(size);
 
   if (!Number.isFinite(sizeNumber)) {
     throw fail(400, 'Selecciona una talla válida.');
   }
-  if (wanted < 1 || wanted > settings.maxQtyPerItem) {
+  if (!Number.isInteger(wanted) || wanted < 1 || wanted > settings.maxQtyPerItem) {
     throw fail(400, `Puedes agregar entre 1 y ${settings.maxQtyPerItem} pares.`);
   }
 
-  const { rows } = await query(
+  const { rows } = await client.query(
     `select v.id as variant_id, v.size, v.stock, p.price_cents
      from public.product_variants v
      join public.products p on p.id = v.product_id
-     where p.id = $1 and v.size = $2 and p.is_active`,
+     where p.id = $1 and v.size = $2 and p.is_active
+     for share of v`,
     [String(productId || ''), sizeNumber]
   );
 
   const variant = rows[0];
   if (!variant) {
-    const product = await getProduct(String(productId || ''));
+    const product = await getProduct(String(productId || ''), client);
     if (!product) throw fail(404, 'Ese modelo ya no está disponible.');
     throw fail(400, 'Selecciona una talla válida.');
   }
@@ -474,32 +461,28 @@ async function addCartItem(session, { productId, size, qty }) {
     throw fail(409, 'Esa talla está agotada.');
   }
 
-  const cart = await resolveCart(session);
-  const existing = await query(
-    'select qty from public.cart_items where cart_id = $1 and variant_id = $2',
-    [cart.id, variant.variant_id]
-  );
-
-  const nextQty = Number(existing.rows[0] ? existing.rows[0].qty : 0) + wanted;
-
-  if (nextQty > Number(variant.stock)) {
-    throw fail(
-      409,
-      `Solo quedan ${variant.stock} pares en talla ${Number(variant.size)}.`
-    );
+  const cart = await resolveCart(session, client);
+  const limit = Math.min(Number(variant.stock), settings.maxQtyPerItem);
+  if (wanted > limit) {
+    throw fail(409, `Solo quedan ${limit} pares en esta talla.`);
   }
 
-  await query(
-    `insert into public.cart_items (cart_id, variant_id, qty, unit_price_cents)
+  const saved = await client.query(
+    `insert into public.cart_items as item (cart_id, variant_id, qty, unit_price_cents)
      values ($1, $2, $3, $4)
      on conflict (cart_id, variant_id)
-     do update set qty = excluded.qty,
+     do update set qty = item.qty + excluded.qty,
                    unit_price_cents = excluded.unit_price_cents,
-                   updated_at = now()`,
-    [cart.id, variant.variant_id, nextQty, variant.price_cents]
+                   updated_at = now()
+     where item.qty + excluded.qty <= $5
+     returning id`,
+    [cart.id, variant.variant_id, wanted, catalogPriceCents(productId, variant.price_cents), limit]
   );
+  if (!saved.rows.length) {
+    throw fail(409, `El máximo en el carrito es de ${limit} pares en esta talla.`);
+  }
 
-  return cartDetails(session);
+  return cartDetails(session, client);
 }
 
 async function updateCartItem(session, itemId, qty) {
@@ -559,10 +542,6 @@ async function removeCartItem(session, itemId) {
 
   return cartDetails(session);
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Pedidos                                                                   */
-/* -------------------------------------------------------------------------- */
 
 const ORDER_COLUMNS = `
   o.id,
@@ -650,8 +629,6 @@ async function listOrders(user) {
       [user.id]
     ));
   } else {
-    // La cuenta demo local no existe en auth.users; sus pedidos se asocian
-    // por el correo de contacto para que pueda ver su historial.
     ({ rows } = await query(
       `select ${ORDER_COLUMNS}
        from public.orders o
@@ -664,9 +641,14 @@ async function listOrders(user) {
   return shapeOrders(rows);
 }
 
-async function createOrder(session, customer, paymentMethod) {
+async function createOrder(session, customer, paymentMethod, expected) {
   return withTransaction(async (client) => {
     const cart = await resolveCart(session, client);
+    const locked = await client.query(
+      "select id from public.carts where id = $1 and status = 'active' for update",
+      [cart.id]
+    );
+    if (!locked.rowCount) throw fail(409, 'Este carrito ya se procesó. Recarga la página.');
 
     const { rows: cartRows } = await client.query(
       `select
@@ -694,7 +676,7 @@ async function createOrder(session, customer, paymentMethod) {
        join public.categories c on c.id = p.category_id
        where ci.cart_id = $1 and p.is_active
        order by ci.created_at
-       for update of v`,
+       for update of v, ci`,
       [cart.id]
     );
 
@@ -724,6 +706,15 @@ async function createOrder(session, customer, paymentMethod) {
         : settings.shippingCostCents;
     const user = session.authUser;
     const userId = user && isUuid(user.id) ? user.id : null;
+
+    if (expected?.items !== undefined) {
+      const items = expected.items;
+      if (!Array.isArray(items) || items.length !== rows.length ||
+          rows.some(row => !items.some(item => item?.id === row.id && item.qty === Number(row.qty))) ||
+          Math.round(expected.total * 100) !== subtotalCents + shippingCents) {
+        throw fail(409, 'El carrito cambió. Recarga la página y revisa el total antes de confirmar.');
+      }
+    }
 
     const orderResult = await client.query(
       `insert into public.orders (

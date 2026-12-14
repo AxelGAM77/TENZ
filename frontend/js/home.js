@@ -1,7 +1,3 @@
-/**
- * TENZ — Página: inicio
- */
-
 (() => {
   'use strict';
 
@@ -18,17 +14,13 @@
     productImage,
   } = window.TENZ;
 
-  /* ------------------------------------------------------------------------ */
-  /*  Página: inicio                                                           */
-  /* ------------------------------------------------------------------------ */
-
   async function initHome() {
     const grid = $('[data-featured-grid]');
     const categoryGrid = $('[data-category-grid]');
     const categoryArt = {
-      Running: 'atlas-01',
-      Basketball: 'kobalt-dunk',
-      Lifestyle: 'rift-court',
+      Running: 'nike-pegasus-42',
+      Basketball: 'tatum-5',
+      Lifestyle: 'nike-court-vision-low',
     };
     const categoryTone = {
       Running: 'dark',
@@ -48,10 +40,10 @@
         grid.removeAttribute('aria-busy');
       }
 
-      let heroProduct = featured.items.find((product) => product.id === 'atlas-01');
+      let heroProduct = featured.items.find((product) => product.id === 'nike-pegasus-42');
       if (!heroProduct) {
         try {
-          const data = await api('/api/products/atlas-01');
+          const data = await api('/api/products/nike-pegasus-42');
           heroProduct = data.product;
         } catch (error) {
           heroProduct = featured.items[0] || null;
@@ -78,7 +70,7 @@
 
       if (categoryGrid) {
         categoryGrid.innerHTML = meta.categories.map((category) => {
-          const artId = categoryArt[category.name] || 'atlas-01';
+          const artId = categoryArt[category.name] || 'nike-pegasus-42';
           const tone = categoryTone[category.name] || 'light';
           const repProduct = featured.items.find((product) => product.id === artId);
           const repArt = repProduct && Array.isArray(repProduct.images) && repProduct.images.length
@@ -111,7 +103,6 @@
       }
     }
   }
-
 
   window.TENZ.init(initHome);
 })();

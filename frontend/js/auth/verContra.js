@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     setupPasswordToggle()
 })
 
-//Funcion de ver constraseña
 const setupPasswordToggle = ()=>{
     span.forEach(element=> {
         element.addEventListener('click',()=>{

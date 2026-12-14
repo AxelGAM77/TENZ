@@ -1,16 +1,3 @@
-/**
- * TENZ — Identidad sin estado.
- *
- * En Vercel cada petición puede ejecutarse en una instancia distinta, así que
- * no se guardan sesiones en memoria ni se usan cookies entre dominios:
- *
- * - Usuarios reales: el navegador obtiene un access token de Supabase Auth y
- *   el backend lo valida contra Supabase.
- * - Invitados: el navegador genera un guest token estable (localStorage) que
- *   identifica su carrito en PostgreSQL.
- * - Cuenta demo: token HMAC firmado con AUTH_SECRET (no existe en Supabase).
- */
-
 'use strict';
 
 const crypto = require('crypto');
@@ -24,13 +11,9 @@ const { httpError } = require('./utils');
 const DEMO_EMAIL = 'demo@tenz.mx';
 const DEMO_PASSWORD = 'tenz1234';
 const DEMO_USER_ID = 'usr_demo_001';
-const DEMO_TOKEN_TTL = 1000 * 60 * 60 * 24 * 7; // 7 días
+const DEMO_TOKEN_TTL = 1000 * 60 * 60 * 24 * 7;
 
 let demoUser = null;
-
-/* -------------------------------------------------------------------------- */
-/*  Cuenta demo                                                               */
-/* -------------------------------------------------------------------------- */
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
@@ -143,10 +126,6 @@ function verifyDemoToken(token) {
   };
 }
 
-/**
- * Valida las credenciales de la cuenta demo.
- * @returns {object|null} Usuario demo si coincide, null si no.
- */
 function demoLogin(email, password) {
   if (String(email || '').toLowerCase() !== DEMO_EMAIL) return null;
   const user = getDemoUser();
@@ -154,11 +133,6 @@ function demoLogin(email, password) {
   return user;
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Supabase Auth                                                             */
-/* -------------------------------------------------------------------------- */
-
-/** Valida un access token de Supabase y devuelve el usuario público. */
 async function verifySupabaseToken(token) {
   if (!isSupabaseAuthConfigured()) return null;
 
@@ -171,20 +145,12 @@ async function verifySupabaseToken(token) {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Middleware de identidad                                                   */
-/* -------------------------------------------------------------------------- */
-
 function guestTokenFrom(req) {
   const raw = String(req.get('x-guest-token') || '').trim();
   if (/^[A-Za-z0-9_-]{16,64}$/.test(raw)) return raw;
   return crypto.randomUUID();
 }
 
-/**
- * Adjunta `req.session = { id, authUser }` a cada petición.
- * Mantiene la forma que ya consume `db.js` (carrito y pedidos).
- */
 async function identityMiddleware(req, res, next) {
   const guestToken = guestTokenFrom(req);
   const header = String(req.get('authorization') || '');

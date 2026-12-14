@@ -1,7 +1,3 @@
-/**
- * TENZ — Página: catálogo
- */
-
 (() => {
   'use strict';
 
@@ -16,10 +12,6 @@
     api,
     productCard,
   } = window.TENZ;
-
-  /* ------------------------------------------------------------------------ */
-  /*  Página: catálogo                                                         */
-  /* ------------------------------------------------------------------------ */
 
   async function initCatalog() {
     const grid = $('[data-product-grid]');
@@ -344,7 +336,6 @@
     renderActiveFilters();
     apply();
   }
-
 
   window.TENZ.init(initCatalog);
 })();

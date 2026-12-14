@@ -1,17 +1,3 @@
-/**
- * TENZ — Siembra del catálogo en Supabase.
- *
- * Migra los 9 modelos que vivían en memoria a las tablas PostgreSQL:
- * products, product_variants y product_specs. No sube imágenes: los productos
- * quedan con `art_colors` y el arte SVG de respaldo hasta que se carguen fotos
- * en el bucket `tenz-media`.
- *
- * Es idempotente: se puede volver a ejecutar sin duplicar filas. No reinicia el
- * stock de las tallas existentes (sólo lo define al insertarlas por primera vez).
- *
- * Uso: node supabase/seed-catalog.js
- */
-
 'use strict';
 
 const { withTransaction, closePool } = require('../supabase');
@@ -25,26 +11,13 @@ function makeSizes(stockMap = {}, base = 5) {
   }));
 }
 
+const models = require('../models.json');
+
 const PRODUCTS = [
   {
-    id: 'atlas-01',
-    name: 'Atlas 01',
+    id: 'nike-pegasus-42',
     category: 'Running',
-    price: 2899,
-    compareAt: null,
     badge: 'Nuevo',
-    colorway: 'Volt / Obsidian',
-    description:
-      'El par con el que empezamos todo. Malla de ingeniería, refuerzos termosellados y una entresuela de espuma Reactiva que devuelve cada paso. Hecho para el asfalto de todos los días.',
-    story:
-      'Probamos 14 prototipos en el Circuito de la Ciudad y nos quedamos con el más ligero de todos. El Atlas 01 pesa 268 g y no escatima nada en soporte.',
-    specs: [
-      { label: 'Peso', value: '268 g' },
-      { label: 'Drop', value: '8 mm' },
-      { label: 'Upper', value: 'Malla técnica' },
-      { label: 'Suela', value: 'Caucho con tracción en zigzag' },
-      { label: 'Uso', value: 'Asfalto y daily runs' },
-    ],
     colors: {
       upper: '#F8F9FA', upperDark: '#E9ECEF', midsole: '#FFFFFF',
       outsole: '#18181B', accent: '#FF4D00', lace: '#111315', lining: '#111315',
@@ -56,24 +29,9 @@ const PRODUCTS = [
     release: '2026-11-02',
   },
   {
-    id: 'nebula-x',
-    name: 'Nébula X',
+    id: 'nike-quest-7',
     category: 'Running',
-    price: 3199,
-    compareAt: null,
     badge: 'Nuevo',
-    colorway: 'Cobalt / Vapor',
-    description:
-      'Amortiguación máxima para días largos. La Nébula X combina una entresuela de doble densidad con un upper de punto que respira y se adapta sin apretar.',
-    story:
-      'Diseñada para el entrenamiento de fondo: más espuma, menos peso y un talón que se siente firme cuando el ritmo baja.',
-    specs: [
-      { label: 'Peso', value: '282 g' },
-      { label: 'Drop', value: '10 mm' },
-      { label: 'Upper', value: 'Punto de una pieza' },
-      { label: 'Suela', value: 'Caucho continental' },
-      { label: 'Uso', value: 'Fondo y recuperación' },
-    ],
     colors: {
       upper: '#2563EB', upperDark: '#1D4ED8', midsole: '#F8F9FA',
       outsole: '#111315', accent: '#FF4D00', lace: '#F8F9FA', lining: '#111315',
@@ -85,24 +43,9 @@ const PRODUCTS = [
     release: '2026-10-21',
   },
   {
-    id: 'rift-court',
-    name: 'Rift Court',
+    id: 'nike-court-vision-low',
     category: 'Lifestyle',
-    price: 2499,
-    compareAt: null,
     badge: 'Drop',
-    colorway: 'Concrete / Ink',
-    description:
-      'Silueta baja de corte limpio, suela vulcanizada y piel sintética de grano fino. La Rift Court vive entre la cancha y la calle sin pedir permiso.',
-    story:
-      'Un homenaje a las canchas de barrio de los ochenta, reconstruido con materiales actuales y una horma más ancha.',
-    specs: [
-      { label: 'Peso', value: '310 g' },
-      { label: 'Drop', value: '6 mm' },
-      { label: 'Upper', value: 'Piel sintética suave' },
-      { label: 'Suela', value: 'Vulcanizada' },
-      { label: 'Uso', value: 'Calle y lifestyle' },
-    ],
     colors: {
       upper: '#E9ECEF', upperDark: '#D4DADF', midsole: '#FFFFFF',
       outsole: '#18181B', accent: '#18181B', lace: '#F8F9FA', lining: '#111315',
@@ -114,24 +57,9 @@ const PRODUCTS = [
     release: '2026-09-18',
   },
   {
-    id: 'kobalt-dunk',
-    name: 'Kobalt Dunk',
+    id: 'tatum-5',
     category: 'Basketball',
-    price: 3499,
-    compareAt: null,
     badge: 'Nuevo',
-    colorway: 'Obsidian / Cobalt',
-    description:
-      'Soporte lateral para cortes agresivos. Refuerzo en el mediopié, cuello acolchado y una suela que agarra la duela desde la primera pisada.',
-    story:
-      'La probamos durante una temporada completa de torneo local. El veredicto: cero torceduras y un rebote más rápido en el primer paso.',
-    specs: [
-      { label: 'Peso', value: '348 g' },
-      { label: 'Drop', value: '9 mm' },
-      { label: 'Upper', value: 'Malla con refuerzo TPU' },
-      { label: 'Suela', value: 'Herringbone de alta tracción' },
-      { label: 'Uso', value: 'Indoor y outdoor' },
-    ],
     colors: {
       upper: '#18181B', upperDark: '#111315', midsole: '#E9ECEF',
       outsole: '#18181B', accent: '#2563EB', lace: '#F8F9FA', lining: '#F8F9FA',
@@ -143,24 +71,9 @@ const PRODUCTS = [
     release: '2026-11-10',
   },
   {
-    id: 'asfalto-mid',
-    name: 'Asfalto Mid',
+    id: 'jordan-heir-serie-2',
     category: 'Basketball',
-    price: 2999,
-    compareAt: 3599,
     badge: 'Oferta',
-    colorway: 'Grafito / Volt',
-    description:
-      'Caña media, protección de tobillo y una entresuela que absorbe el impacto sin sentirse blanda. El equilibrio entre estabilidad y velocidad.',
-    story:
-      'Pensada para quienes juegan en concreto. La suela exterior tiene un compuesto más duro y un patrón más profundo que la versión de duela.',
-    specs: [
-      { label: 'Peso', value: '362 g' },
-      { label: 'Drop', value: '9 mm' },
-      { label: 'Upper', value: 'Malla + ante sintético' },
-      { label: 'Suela', value: 'Caucho exterior' },
-      { label: 'Uso', value: 'Outdoor' },
-    ],
     colors: {
       upper: '#3B4248', upperDark: '#2A3035', midsole: '#E9ECEF',
       outsole: '#111315', accent: '#FF4D00', lace: '#F8F9FA', lining: '#111315',
@@ -172,24 +85,9 @@ const PRODUCTS = [
     release: '2026-08-09',
   },
   {
-    id: 'lumen-90',
-    name: 'Lumen 90',
+    id: 'nike-v5-rnr',
     category: 'Lifestyle',
-    price: 2199,
-    compareAt: null,
     badge: null,
-    colorway: 'Vapor / Cobalt',
-    description:
-      'Una silueta retro con proporciones nuevas. Perfil bajo, paneles de gamuza y el detalle cobalt que rompe el blanco sin gritar.',
-    story:
-      'Rescatamos la horma de un modelo de 1990 del archivo y la ajustamos para el pie actual: más espacio en la caja y una plantilla más gruesa.',
-    specs: [
-      { label: 'Peso', value: '298 g' },
-      { label: 'Drop', value: '7 mm' },
-      { label: 'Upper', value: 'Malla y gamuza' },
-      { label: 'Suela', value: 'Caucho texturizado' },
-      { label: 'Uso', value: 'Daily wear' },
-    ],
     colors: {
       upper: '#F8F9FA', upperDark: '#E9ECEF', midsole: '#F1F3F5',
       outsole: '#64748B', accent: '#2563EB', lace: '#111315', lining: '#111315',
@@ -201,24 +99,9 @@ const PRODUCTS = [
     release: '2026-07-27',
   },
   {
-    id: 'vector-trail',
-    name: 'Vector Trail',
+    id: 'nike-winflo-12-gore-tex',
     category: 'Running',
-    price: 3299,
-    compareAt: null,
     badge: 'Drop',
-    colorway: 'Slate / Volt',
-    description:
-      'Tracción agresiva para salir de la ciudad. Tacos profundos, protección en la puntera y un upper que seca rápido después de un charco inesperado.',
-    story:
-      'La subimos al Desierto de los Leones durante tres fines de semana. El resultado: un trail que también se siente cómodo en pavimento.',
-    specs: [
-      { label: 'Peso', value: '305 g' },
-      { label: 'Drop', value: '7 mm' },
-      { label: 'Upper', value: 'Ripstop técnico' },
-      { label: 'Suela', value: 'Caucho con tacos de 4 mm' },
-      { label: 'Uso', value: 'Trail y mixto' },
-    ],
     colors: {
       upper: '#64748B', upperDark: '#4E5A68', midsole: '#E9ECEF',
       outsole: '#111315', accent: '#FF4D00', lace: '#F8F9FA', lining: '#111315',
@@ -230,24 +113,9 @@ const PRODUCTS = [
     release: '2026-10-05',
   },
   {
-    id: 'pulsar-low',
-    name: 'Pulsar Low',
+    id: 'nike-air-force-1-07',
     category: 'Lifestyle',
-    price: 1999,
-    compareAt: 2499,
     badge: 'Oferta',
-    colorway: 'Volt / Obsidian',
-    description:
-      'Volt de punta a punta y una suela de perfil bajo para caminar todo el día. El par que levanta cualquier outfit neutro.',
-    story:
-      'Nuestra silueta más vendida vuelve con una suela más ligera y una plantilla acolchada que aguanta jornadas completas.',
-    specs: [
-      { label: 'Peso', value: '286 g' },
-      { label: 'Drop', value: '6 mm' },
-      { label: 'Upper', value: 'Lona reforzada' },
-      { label: 'Suela', value: 'Caucho ligero' },
-      { label: 'Uso', value: 'Daily wear' },
-    ],
     colors: {
       upper: '#FF4D00', upperDark: '#D63F00', midsole: '#F8F9FA',
       outsole: '#18181B', accent: '#18181B', lace: '#111315', lining: '#111315',
@@ -259,24 +127,9 @@ const PRODUCTS = [
     release: '2026-06-14',
   },
   {
-    id: 'ozone-02',
-    name: 'Ozone 02',
+    id: 'nike-run-defy',
     category: 'Running',
-    price: 2699,
-    compareAt: null,
     badge: null,
-    colorway: 'Obsidian / Cobalt',
-    description:
-      'Ligera, ventilada y directa. La Ozone 02 es la segunda generación de nuestro daily trainer: misma pisada, menos gramos y más agilidad.',
-    story:
-      'Bajamos 18 g del modelo anterior sin tocar la geometría de la entresuela. La diferencia se siente en el kilómetro diez.',
-    specs: [
-      { label: 'Peso', value: '252 g' },
-      { label: 'Drop', value: '8 mm' },
-      { label: 'Upper', value: 'Malla abierta' },
-      { label: 'Suela', value: 'Caucho en zonas de desgaste' },
-      { label: 'Uso', value: 'Rodadas diarias' },
-    ],
     colors: {
       upper: '#18181B', upperDark: '#0B0D0F', midsole: '#E9ECEF',
       outsole: '#18181B', accent: '#2563EB', lace: '#F8F9FA', lining: '#F8F9FA',
@@ -287,9 +140,20 @@ const PRODUCTS = [
     featured: false,
     release: '2026-09-02',
   },
-];
+].map(product => {
+  const model = models[product.id];
+  return {
+    ...product,
+    name: model.name,
+    price: model.salePrice ?? model.price,
+    compareAt: model.salePrice ? model.price : null,
+    colorway: model.colorway,
+    description: model.description,
+    story: '',
+    specs: [{ label: 'Modelo', value: model.code }, { label: 'Categor?a', value: product.category }],
+  };
+});
 
-// Pedido histórico de la cuenta demo que antes vivía en memoria.
 const DEMO_ORDER = {
   orderNumber: 'TZ-48210',
   createdAt: '2026-09-12T16:40:00.000Z',
@@ -309,22 +173,22 @@ const DEMO_ORDER = {
   },
   items: [
     {
-      productId: 'atlas-01',
-      name: 'Atlas 01',
+      productId: 'nike-pegasus-42',
+      name: models['nike-pegasus-42'].name,
       category: 'Running',
-      colorway: 'Volt / Obsidian',
+      colorway: models['nike-pegasus-42'].colorway,
       size: 27,
       qty: 1,
-      priceCents: 289900,
+      priceCents: models['nike-pegasus-42'].price * 100,
     },
     {
-      productId: 'lumen-90',
-      name: 'Lumen 90',
+      productId: 'nike-v5-rnr',
+      name: models['nike-v5-rnr'].name,
       category: 'Lifestyle',
-      colorway: 'Vapor / Cobalt',
+      colorway: models['nike-v5-rnr'].colorway,
       size: 26,
       qty: 1,
-      priceCents: 219900,
+      priceCents: models['nike-v5-rnr'].price * 100,
     },
   ],
 };
@@ -335,7 +199,6 @@ function skuFor(productId, size) {
 
 async function seed() {
   const result = await withTransaction(async (client) => {
-    // Paleta de respaldo para el SVG provisional mientras no haya fotos.
     await client.query(
       `alter table public.products
        add column if not exists art_colors jsonb not null default '{}'::jsonb`
@@ -404,8 +267,6 @@ async function seed() {
       productsTouched += 1;
 
       for (const { size, stock } of product.sizes) {
-        // No se resetea el stock si la talla ya existe: así una re-siembra no
-        // deshace las ventas registradas por la tienda.
         await client.query(
           `insert into public.product_variants (product_id, size, stock, sku)
            values ($1, $2, $3, $4)
@@ -492,8 +353,6 @@ async function seed() {
     if (demoOrder.rows[0]) {
       const orderId = demoOrder.rows[0].id;
 
-      // Refresca las líneas del pedido demo para que una re-siembra no las
-      // duplique ni deje datos viejos.
       await client.query('delete from public.order_items where order_id = $1', [
         orderId,
       ]);

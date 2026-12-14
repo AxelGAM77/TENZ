@@ -1,21 +1,3 @@
-/**
- * TENZ — Sincronización de Supabase Storage hacia PostgreSQL.
- *
- * Recorre los archivos que ya existen dentro del bucket público (`tenz-media`
- * por defecto) y registra sus rutas en `public.product_images` y
- * `public.categories.image_path`.
- *
- * Convenciones reconocidas dentro del bucket:
- *   - products/<product_id>/<view>.<ext>   (view: lateral, top, heel, detail, lifestyle)
- *   - <product_id>/<view>.<ext>
- *   - <product_id>.<ext> o <product_id>-<view>.<ext>
- *   - categories/<slug>.<ext>
- *
- * Uso:
- *   npm run sync-media
- *   npm run sync-media -- --product=atlas-01   (asigna archivos sin prefijo a un producto)
- */
-
 'use strict';
 
 const path = require('path');
@@ -49,7 +31,6 @@ async function listBucketFiles(supabase, prefix = '') {
     if (!entry || !entry.name || entry.name === '.emptyFolderPlaceholder') continue;
     const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
 
-    // En Supabase Storage las carpetas suelen venir con id === null.
     if (entry.id === null) {
       const nested = await listBucketFiles(supabase, fullPath);
       collected.push(...nested);

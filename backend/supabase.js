@@ -64,29 +64,17 @@ if (!['postgres:', 'postgresql:'].includes(parsedUri.protocol)) {
   throw new Error('CONNECTION_URI debe comenzar con postgres:// o postgresql://.');
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Pool de conexiones                                                        */
-/* -------------------------------------------------------------------------- */
-
 const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
 const isLocal = localHosts.has(parsedUri.hostname);
 
-// El puerto 6543 del pooler de Supabase trabaja en transaction mode: cada
-// transacción puede caer en un backend distinto. Por eso no se debe guardar
-// estado de sesión ni usar prepared statements con nombre entre transacciones.
 const isTransactionPooler =
   parsedUri.port === '6543' || /(^|\.)pooler\.supabase\.com$/i.test(parsedUri.hostname);
 
-// Supabase exige TLS en sus conexiones remotas. El pooler presenta una cadena
-// de certificados que Node no valida por defecto, así que se desactiva la
-// verificación estricta; se puede activar con PG_SSL_STRICT=true.
 const ssl =
   isLocal || process.env.PG_SSL === 'disable'
     ? false
     : { rejectUnauthorized: process.env.PG_SSL_STRICT === 'true' };
 
-// En transaction pooling conviene un pool pequeño: PgBouncer ya multiplexa
-// las conexiones contra PostgreSQL. Se puede ajustar con PG_POOL_MAX.
 const poolMax = Number(process.env.PG_POOL_MAX) || (isTransactionPooler ? 5 : 10);
 const queryTimeout = Number(process.env.PG_QUERY_TIMEOUT) || 15_000;
 const statementTimeout = Number(process.env.PG_STATEMENT_TIMEOUT) || 15_000;
@@ -113,20 +101,10 @@ const poolInfo = {
   statementTimeout,
 };
 
-// Un error en un cliente inactivo no debe tumbar el proceso.
 pool.on('error', (error) => {
   console.error('[supabase] Error en una conexión inactiva:', error.message);
 });
 
-/* -------------------------------------------------------------------------- */
-/*  Supabase Auth                                                             */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Deduce la URL del proyecto a partir de la cadena de PostgreSQL.
- * Funciona con el pooler (usuario postgres.<ref>) y con la conexión
- * directa (host db.<ref>.supabase.co).
- */
 function deriveSupabaseUrl(uri) {
   try {
     const url = new URL(uri);
@@ -136,7 +114,6 @@ function deriveSupabaseUrl(uri) {
     const direct = url.hostname.match(/^(?:db\.)?([a-z0-9]+)\.supabase\.co$/i);
     if (direct) return `https://${direct[1]}.supabase.co`;
   } catch (error) {
-    /* la URL ya fue validada arriba */
   }
   return '';
 }
@@ -161,10 +138,6 @@ function isSupabaseAuthConfigured() {
   return Boolean(supabaseUrl && supabaseKey);
 }
 
-/**
- * Devuelve el cliente de Supabase Auth. Se crea una sola vez y no persiste
- * sesiones en el servidor: la sesión de la tienda sigue viviendo en la cookie.
- */
 function getSupabaseAuth() {
   if (!isSupabaseAuthConfigured()) {
     const error = new Error(
@@ -192,10 +165,6 @@ function isSupabaseAdminConfigured() {
   return Boolean(supabaseUrl && supabaseSecretKey);
 }
 
-/**
- * Cliente administrativo (service role / secret key) para scripts de servidor
- * como la carga de imágenes a Supabase Storage. Nunca se expone al navegador.
- */
 function getSupabaseAdmin() {
   if (!isSupabaseAdminConfigured()) {
     const error = new Error(
@@ -219,9 +188,6 @@ function getSupabaseAdmin() {
   return adminClient;
 }
 
-/**
- * Construye la URL pública de un objeto dentro del bucket de Supabase Storage.
- */
 function storagePublicUrl(storagePath, bucket = MEDIA_BUCKET) {
   const clean = String(storagePath || '').trim();
   if (!clean) return null;
@@ -244,7 +210,6 @@ function storagePublicUrl(storagePath, bucket = MEDIA_BUCKET) {
   return `${supabaseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
 }
 
-/** Convierte un usuario de Supabase Auth al formato público de la tienda. */
 function publicAuthUser(user) {
   if (!user) return null;
 
@@ -262,17 +227,6 @@ function publicAuthUser(user) {
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Helpers                                                                   */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Ejecuta una consulta usando el pool.
- * No acepta el objeto de configuración de pg para evitar prepared statements
- * con nombre, que no son compatibles con el transaction pooler.
- * @param {string} text SQL con placeholders ($1, $2, …).
- * @param {Array} [params] Valores para los placeholders.
- */
 function query(text, params) {
   if (typeof text !== 'string') {
     throw new TypeError('query() espera un string SQL; no uses prepared statements con nombre.');
@@ -280,25 +234,10 @@ function query(text, params) {
   return pool.query(text, params);
 }
 
-/**
- * Toma un cliente del pool. Úsalo sólo para trabajo puntual y libera siempre
- * el cliente. Para varias sentencias usa withTransaction().
- */
 function getClient() {
   return pool.connect();
 }
 
-/**
- * Ejecuta una transacción completa sobre un mismo cliente.
- *
- * En transaction mode es indispensable que BEGIN/COMMIT y todas las consultas
- * viajen por la misma conexión. PgBouncer puede mover cada transacción a un
- * backend distinto, así que nunca dejes una transacción abierta entre awaits
- * de peticiones distintas.
- *
- * @param {(client: import('pg').PoolClient) => Promise<any>} callback
- * @param {{ readOnly?: boolean }} [options]
- */
 async function withTransaction(callback, { readOnly = false } = {}) {
   if (typeof callback !== 'function') {
     throw new TypeError('withTransaction() espera una función.');
@@ -309,8 +248,6 @@ async function withTransaction(callback, { readOnly = false } = {}) {
   try {
     await client.query(readOnly ? 'BEGIN READ ONLY' : 'BEGIN');
 
-    // set_config(..., true) es LOCAL a la transacción: seguro en transaction
-    // pooling porque no queda pegado al backend al terminar.
     await client.query('select set_config($1, $2, true)', [
       'statement_timeout',
       String(statementTimeout),
@@ -331,10 +268,6 @@ async function withTransaction(callback, { readOnly = false } = {}) {
   }
 }
 
-/**
- * Comprueba que la conexión con Supabase funciona.
- * @returns {Promise<{ ok: boolean, mode?: string, serverTime?: string, error?: string }>}
- */
 async function testConnection() {
   try {
     const { rows } = await query('select now() as now');
@@ -344,9 +277,6 @@ async function testConnection() {
   }
 }
 
-/**
- * Cierra el pool (útil al apagar el servidor o en pruebas).
- */
 function closePool() {
   return pool.end();
 }

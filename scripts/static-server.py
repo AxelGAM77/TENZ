@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Servidor estático de desarrollo para TENZ.
-
-Sirve `frontend/` (nunca la raíz del repo, que expondría backend/.env) y envía
-cabeceras no-cache para HTML/JS/CSS, de modo que al editar archivos el navegador
-no se quede con versiones viejas.
-
-Uso:  python3 scripts/static-server.py [puerto]
-"""
 
 import http.server
 import os
@@ -18,7 +10,6 @@ ROOT = os.path.normpath(
 )
 
 NO_CACHE_EXT = ('.html', '.js', '.css', '.json')
-
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -35,7 +26,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write('%s - %s\n' % (self.address_string(), fmt % args))
 
-
 def main():
     with http.server.ThreadingHTTPServer(('0.0.0.0', PORT), Handler) as httpd:
         print(f'Sirviendo {ROOT} en http://localhost:{PORT} (sin caché)', flush=True)
@@ -43,7 +33,6 @@ def main():
             httpd.serve_forever()
         except KeyboardInterrupt:
             pass
-
 
 if __name__ == '__main__':
     main()

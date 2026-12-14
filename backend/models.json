@@ -1,5 +1,5 @@
 {
-  "atlas-01": {
+  "nike-pegasus-42": {
     "name": "Nike Pegasus 42",
     "code": "IB1881-103",
     "colorway": "Blanco / Magenta claro / Lila desteñido / Negro",
@@ -7,7 +7,7 @@
     "source": "https://www.nike.com/mx/t/tenis-de-correr-en-pavimento-para-mujer-nike-pegasus-42-mPVFivd4/IB1881-103",
     "description": "Para correr a diario en pavimento. La unidad Air Zoom recorre toda la planta y trabaja con la espuma ReactX para dar impulso al despegar. La puntera amplia deja espacio para mover los dedos."
   },
-  "nebula-x": {
+  "nike-quest-7": {
     "name": "Nike Quest 7",
     "code": "IM6368-008",
     "colorway": "Azul humeante / Azul carrera / Neblina gris / Negro",
@@ -15,7 +15,7 @@
     "source": "https://www.nike.com/mx/t/tenis-de-correr-en-pavimento-para-hombre-nike-quest-7-ZQJuDrwH/IM6368-008",
     "description": "La espuma Cushlon 3.0 aporta un rebote suave en los rodajes sobre asfalto. La suela de goma resiste el uso frecuente y el antepié amplio ofrece espacio para los dedos."
   },
-  "vector-trail": {
+  "nike-winflo-12-gore-tex": {
     "name": "Nike Winflo 12 GORE-TEX",
     "code": "IO7953-002",
     "colorway": "Antracita / Negro / Plata metalizado / Abeto brillante",
@@ -23,7 +23,7 @@
     "source": "https://www.nike.com/mx/t/tenis-de-correr-en-pavimento-impermeables-para-hombre-nike-winflo-12-gore-tex-yiya2eOH/IO7953-002",
     "description": "Para salir a correr incluso cuando llueve. La cubierta GORE-TEX protege del agua y la suela de goma ATC mejora el agarre en pavimento mojado. La amortiguación combina Nike Air y espuma Cushlon 3.0."
   },
-  "ozone-02": {
+  "nike-run-defy": {
     "name": "Nike Run Defy",
     "code": "HM9593-011",
     "colorway": "Negro / Violeta persa / Morado vivo / Morado pulso",
@@ -31,7 +31,7 @@
     "source": "https://www.nike.com/mx/t/tenis-de-correr-en-pavimento-para-mujer-nike-run-defy-PyILgWaG/HM9593-011",
     "description": "Una opción ligera para alternar caminatas y carreras en la ciudad. La parte superior deja circular el aire y la espuma de la entresuela suaviza cada apoyo."
   },
-  "kobalt-dunk": {
+  "tatum-5": {
     "name": "Tatum 5",
     "code": "IO1746-600",
     "colorway": "Rosa feroz / Rosa claro neón / Rosa Pow",
@@ -39,7 +39,7 @@
     "source": "https://www.nike.com/mx/t/tenis-de-basquetbol-para-hombre-tatum-5-dZK5w1VD/IO1746-600",
     "description": "Pensados para acelerar hacia el aro y cambiar de ritmo. La unidad Air Zoom bajo el antepié ayuda en el despegue y la espuma Cushlon 3.0 amortigua los aterrizajes."
   },
-  "asfalto-mid": {
+  "jordan-heir-serie-2": {
     "salePrice": 2499,
     "name": "Jordan Heir Serie 2",
     "code": "HV4417-001",
@@ -48,7 +48,7 @@
     "source": "https://www.nike.com/mx/t/tenis-de-basquetbol-jordan-heir-series-2-pLMSbyBJ/HV4417-001",
     "description": "La estructura exterior se adapta al pie para sujetarlo en los desplazamientos laterales. La entresuela interna combina amortiguación con una sensación cercana a la cancha."
   },
-  "rift-court": {
+  "nike-court-vision-low": {
     "name": "Nike Court Vision Low",
     "code": "IM7647-101",
     "colorway": "Marfil pálido / Negro / Difuso",
@@ -56,7 +56,7 @@
     "source": "https://www.nike.com/mx/t/tenis-para-mujer-nike-court-vision-low-w1MNmLZZ/IM7647-101",
     "description": "El perfil bajo y la suela de goma recuperan el estilo del básquetbol de los ochenta. El Swoosh metálico destaca sobre el tono marfil y añade brillo a un diseño para uso diario."
   },
-  "lumen-90": {
+  "nike-v5-rnr": {
     "name": "Nike V5 RNR",
     "code": "HJ5228-017",
     "colorway": "Negro / Gris humo oscuro / Volt / Negro",
@@ -64,7 +64,7 @@
     "source": "https://www.nike.com/mx/t/tenis-para-hombre-nike-v5-rnr-LKsijjcD/HJ5228-017",
     "description": "Una silueta de running de los años 2000 para llevar a diario. La entresuela voluminosa de espuma mantiene el peso bajo, mientras que los detalles metálicos y el Swoosh en relieve dan profundidad al diseño."
   },
-  "pulsar-low": {
+  "nike-air-force-1-07": {
     "salePrice": 2499,
     "name": "Nike Air Force 1 '07",
     "code": "IX7362-078",

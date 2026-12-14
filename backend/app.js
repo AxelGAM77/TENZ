@@ -1,14 +1,3 @@
-/**
- * TENZ — Backend (API)
- * Tienda de tenis. Servidor Express que expone la API de catálogo,
- * carrito, autenticación, pedidos y el arte SVG de cada modelo.
- *
- * Este proyecto se despliega como una sola función de Vercel:
- * `module.exports = app`. Localmente sigue funcionando con `node app.js`.
- *
- * Puerto local: process.env.PORT || 3000
- */
-
 'use strict';
 
 const express = require('express');
@@ -51,12 +40,7 @@ const { httpError, cleanText } = require('./utils');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-
 app.disable('x-powered-by');
-
-/* -------------------------------------------------------------------------- */
-/*  Utilidades                                                                */
-/* -------------------------------------------------------------------------- */
 
 function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || ''));
@@ -72,16 +56,7 @@ function sessionPayload(session) {
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/*  CORS                                                                      */
-/*  El frontend vive en otro dominio (TENZ-APP), por eso se usa una lista     */
-/*  blanca explícita. No se usan cookies: la identidad viaja en el header      */
-/*  Authorization (y el invitado en X-Guest-Token).                            */
-/* -------------------------------------------------------------------------- */
-
 const DEFAULT_ALLOWED_ORIGINS = ['https://tenz-app-zeta.vercel.app','http://localhost:3000'];
-// Localhost, 0.0.0.0 y redes privadas: el frontend de desarrollo puede
-// servirse desde cualquier puerto e incluso desde otra máquina (celular).
 const LOCAL_ORIGIN = new RegExp(
   '^https?://(' +
     'localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|::1|' +
@@ -158,10 +133,6 @@ app.use((req, res, next) => {
   next();
 });
 
-/* -------------------------------------------------------------------------- */
-/*  Middleware y API: catálogo                                                */
-/* -------------------------------------------------------------------------- */
-
 app.use(express.json({ limit: '64kb' }));
 app.use(identityMiddleware);
 
@@ -221,10 +192,6 @@ app.get('/api/meta', async (req, res, next) => {
   }
 });
 
-/* -------------------------------------------------------------------------- */
-/*  API: carrito                                                              */
-/* -------------------------------------------------------------------------- */
-
 app.get('/api/cart', async (req, res, next) => {
   try {
     res.json(await cartDetails(req.session));
@@ -268,11 +235,6 @@ app.delete('/api/cart/:itemId', async (req, res, next) => {
   }
 });
 
-/* -------------------------------------------------------------------------- */
-/*  API: autenticación                                                        */
-/* -------------------------------------------------------------------------- */
-
-/** Traduce los errores de Supabase Auth a mensajes de la tienda. */
 function supabaseAuthError(error) {
   const code = String((error && error.code) || '');
   const message = String((error && error.message) || '');
@@ -349,7 +311,6 @@ app.post('/api/auth/register', async (req, res, next) => {
     if (error) return next(supabaseAuthError(error));
     if (!data.user) return next(httpError(502, 'Supabase no devolvió el usuario creado.'));
 
-    // Supabase oculta los correos ya registrados devolviendo un usuario sin identidades.
     if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       return next(httpError(409, 'Ya existe una cuenta con ese correo.'));
     }
@@ -379,7 +340,6 @@ app.post('/api/auth/login', async (req, res, next) => {
     return next(httpError(401, 'Correo o contraseña incorrectos.'));
   }
 
-  // Cuenta demo local: no existe en Supabase, se autentica con token firmado.
   if (email === DEMO_EMAIL) {
     const demo = demoLogin(email, password);
     if (!demo) return next(httpError(401, 'Correo o contraseña incorrectos.'));
@@ -415,17 +375,12 @@ app.post('/api/auth/login', async (req, res, next) => {
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  // Sin sesión en el servidor: el cliente borra su token de Supabase (o el demo).
   res.json({ ok: true });
 });
 
 app.get('/api/auth/me', (req, res) => {
   res.json({ user: publicUser(req.session && req.session.authUser) });
 });
-
-/* -------------------------------------------------------------------------- */
-/*  API: pedidos                                                              */
-/* -------------------------------------------------------------------------- */
 
 app.get('/api/orders', async (req, res, next) => {
   try {
@@ -481,16 +436,12 @@ app.post('/api/orders', async (req, res, next) => {
       return next(httpError(400, 'Acepta los términos para continuar.'));
     }
 
-    const order = await createOrder(req.session, customer, payment);
+    const order = await createOrder(req.session, customer, payment, body);
     res.status(201).json({ order });
   } catch (error) {
     next(error);
   }
 });
-
-/* -------------------------------------------------------------------------- */
-/*  API: salud                                                                */
-/* -------------------------------------------------------------------------- */
 
 app.get('/api/health', async (req, res, next) => {
   try {
@@ -505,10 +456,6 @@ app.get('/api/health', async (req, res, next) => {
     next(error);
   }
 });
-
-/* -------------------------------------------------------------------------- */
-/*  Manejo de 404 y errores                                                   */
-/* -------------------------------------------------------------------------- */
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Ese recurso no existe.' });
@@ -532,11 +479,6 @@ app.use((err, req, res, next) => {
 
   res.status(status).json({ error: message });
 });
-
-/* -------------------------------------------------------------------------- */
-/*  Desarrollo local                                                          */
-/*  En Vercel la app se exporta y la plataforma maneja las peticiones.        */
-/* -------------------------------------------------------------------------- */
 
 if (require.main === module) {
   const server = app.listen(PORT, () => {
@@ -588,7 +530,6 @@ if (require.main === module) {
       }
     });
 
-    // Cierra conexiones keep-alive inactivas para que server.close() no espere.
     if (typeof server.closeIdleConnections === 'function') {
       server.closeIdleConnections();
     }

@@ -1,28 +1,11 @@
-/**
- * TENZ — Frontend compartido
- * Utilidades, chrome del sitio (header, tema y navegación),
- * sesión/carrito globales, tarjetas de producto y arranque común.
- * Cada página carga además su propio archivo y registra su inicializador.
- */
-
 (() => {
   'use strict';
-
-  /* ------------------------------------------------------------------------ */
-  /*  Utilidades                                                               */
-  /* ------------------------------------------------------------------------ */
 
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
 
   const page = document.body.dataset.page || 'home';
   const MAX_QTY = 10;
-
-  /* ------------------------------------------------------------------------ */
-  /*  Configuración y credenciales del navegador                               */
-  /*  El API vive en otro dominio (Vercel), por eso se usa un token Bearer y   */
-  /*  un identificador de invitado propio en lugar de cookies de sesión.      */
-  /* ------------------------------------------------------------------------ */
 
   const CONFIG = window.TENZ_CONFIG || {};
   const API_URL = String(CONFIG.apiUrl || '').replace(/\/+$/, '');
@@ -45,7 +28,6 @@
       }
       return token;
     } catch (error) {
-      // Sin localStorage (modo privado): al menos se mantiene durante la página.
       if (!memoryGuestToken) memoryGuestToken = randomToken();
       return memoryGuestToken;
     }
@@ -55,7 +37,6 @@
     return window.supabaseClient || null;
   }
 
-  /** Resuelve con `fallback` si la promesa tarda más de `ms` (CDN bloqueado, red lenta). */
   function withTimeout(promise, ms, fallback) {
     return new Promise((resolve) => {
       let settled = false;
@@ -75,14 +56,12 @@
       const demo = window.localStorage.getItem(DEMO_TOKEN_KEY);
       if (demo) return demo;
     } catch (error) {
-      /* sin almacenamiento local */
     }
 
     const client = getSupabaseClient();
     if (!client) return null;
 
     try {
-      // Si Supabase no responde, la página no debe quedarse cargando.
       const result = await withTimeout(client.auth.getSession(), 2500, null);
       if (!result || !result.data || !result.data.session) return null;
       return result.data.session.access_token;
@@ -91,7 +70,6 @@
     }
   }
 
-  /** Prefija la URL del API solo a los recursos que sirve el backend. */
   function assetUrl(value) {
     const url = String(value || '');
     if (!url) return url;
@@ -264,10 +242,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Header, tema y navegación                                                */
-  /* ------------------------------------------------------------------------ */
-
   function setupTheme() {
     const root = document.documentElement;
     const buttons = $$('[data-theme-toggle]');
@@ -287,7 +261,6 @@
         try {
           window.localStorage.setItem('tenz-theme', nextTheme);
         } catch (error) {
-          /* sin almacenamiento: el tema sigue funcionando en esta visita */
         }
         sync();
       });
@@ -357,10 +330,6 @@
     if (active) active.setAttribute('aria-current', 'page');
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Sesión y carrito globales                                                */
-  /* ------------------------------------------------------------------------ */
-
   function updateAccountChrome() {
     $$('[data-account-label]').forEach((element) => {
       element.textContent = state.user ? state.user.name.split(' ')[0] : 'Entrar';
@@ -381,7 +350,6 @@
         try {
           window.localStorage.removeItem(DEMO_TOKEN_KEY);
         } catch (error) {
-          /* sin almacenamiento local */
         }
       }
     } catch (error) {
@@ -394,7 +362,6 @@
     try {
       window.localStorage.removeItem(DEMO_TOKEN_KEY);
     } catch (error) {
-      /* sin almacenamiento local */
     }
 
     const client = getSupabaseClient();
@@ -402,7 +369,6 @@
       try {
         await client.auth.signOut();
       } catch (error) {
-        /* la sesión local ya se limpió */
       }
     }
 
@@ -431,20 +397,11 @@
     try {
       state.cart = await api('/api/cart');
     } catch (error) {
-      /* si falla, mantenemos lo que ya teníamos */
     }
     updateCartBadge();
     return state.cart;
   }
 
-  /* ------------------------------------------------------------------------ */
-  /*  Tarjetas de producto                                                     */
-  /* ------------------------------------------------------------------------ */
-
-  /**
-   * Vistas disponibles de un producto. Si ya hay fotos en Storage se usan
-   * esas; mientras no existan, se generan las tres vistas SVG de respaldo.
-   */
   function fallbackArtUrl(productId, view = 'lateral') {
     const base = `${API_URL}/api/products/${encodeURIComponent(productId)}/art.svg`;
     return view && view !== 'lateral' ? `${base}?view=${encodeURIComponent(view)}` : base;
@@ -569,11 +526,6 @@
       </svg>`).join('');
     return `<span class="stars" role="img" aria-label="${rating} de 5 estrellas">${stars}</span>`;
   }
-
-
-  /* ------------------------------------------------------------------------ */
-  /*  Arranque compartido                                                      */
-  /* ------------------------------------------------------------------------ */
 
   async function init(pageInit) {
     setupTheme();

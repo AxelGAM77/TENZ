@@ -1,17 +1,6 @@
-/* ==========================================================================
-   TENZ — Estilos globales
-   Tokens, reset, tipografía, layout, header, footer, componentes compartidos.
-   Los estilos exclusivos de cada página viven en su propio archivo.
-   ========================================================================== */
-
-/* --------------------------------------------------------------------------
-   1. Design tokens
-   -------------------------------------------------------------------------- */
-
 :root {
   color-scheme: light;
 
-  /* Paleta de marca */
   --vapor: #F8F9FA;
   --carbon: #111315;
   --mist: #E9ECEF;
@@ -20,7 +9,6 @@
   --ink: #18181B;
   --slate: #64748B;
 
-  /* Roles semánticos */
   --bg: var(--vapor);
   --surface: #FFFFFF;
   --surface-2: var(--mist);
@@ -34,11 +22,9 @@
   --link: var(--cobalt);
   --focus: var(--cobalt);
 
-  /* Tipografía */
   --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Medidas y movimiento */
   --container: 1240px;
   --gutter: clamp(1.1rem, 4vw, 2.75rem);
   --header-height: 72px;
@@ -63,10 +49,6 @@
   --focus: var(--volt);
   --shadow-pop: 8px 8px 0 #000000;
 }
-
-/* --------------------------------------------------------------------------
-   2. Reset y base
-   -------------------------------------------------------------------------- */
 
 *,
 *::before,
@@ -178,10 +160,6 @@ s {
   outline-color: var(--volt);
 }
 
-/* --------------------------------------------------------------------------
-   3. Tipografía y ayudas de accesibilidad
-   -------------------------------------------------------------------------- */
-
 h1,
 h2,
 h3,
@@ -241,10 +219,6 @@ p {
   color: var(--text);
 }
 
-/* --------------------------------------------------------------------------
-   4. Layout compartido
-   -------------------------------------------------------------------------- */
-
 .container {
   width: 100%;
   max-width: var(--container);
@@ -296,7 +270,6 @@ p {
   border-color: var(--volt);
 }
 
-/* Migas de pan y cabecera de página interior */
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
@@ -352,10 +325,6 @@ p {
   color: var(--muted);
   font-size: 0.85rem;
 }
-
-/* --------------------------------------------------------------------------
-   5. Botones, iconos y badges
-   -------------------------------------------------------------------------- */
 
 .btn {
   --btn-bg: transparent;
@@ -490,7 +459,6 @@ p {
   color: var(--ink);
 }
 
-/* Controles de cantidad (producto y carrito) */
 .qty {
   display: inline-flex;
   align-items: center;
@@ -561,10 +529,6 @@ p {
   width: 34px;
   font-size: 0.85rem;
 }
-
-/* --------------------------------------------------------------------------
-   6. Header
-   -------------------------------------------------------------------------- */
 
 .site-header {
   position: sticky;
@@ -808,10 +772,6 @@ p {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* --------------------------------------------------------------------------
-   7. Footer
-   -------------------------------------------------------------------------- */
-
 .site-footer {
   position: relative;
   overflow: hidden;
@@ -900,10 +860,6 @@ p {
   user-select: none;
   pointer-events: none;
 }
-
-/* --------------------------------------------------------------------------
-   8. Tarjetas de producto y grids
-   -------------------------------------------------------------------------- */
 
 .product-grid {
   display: grid;
@@ -1014,10 +970,6 @@ p {
   font-weight: 700;
 }
 
-/* --------------------------------------------------------------------------
-   9. Formularios
-   -------------------------------------------------------------------------- */
-
 .field {
   display: flex;
   flex-direction: column;
@@ -1075,10 +1027,6 @@ p {
 [data-theme="dark"] .form-error {
   color: #FF8A5B;
 }
-
-/* --------------------------------------------------------------------------
-   10. Toasts
-   -------------------------------------------------------------------------- */
 
 .toast-region {
   position: fixed;
@@ -1154,10 +1102,6 @@ p {
   opacity: 1;
 }
 
-/* --------------------------------------------------------------------------
-   11. Estados compartidos
-   -------------------------------------------------------------------------- */
-
 .grid-loading,
 .grid-error {
   grid-column: 1 / -1;
@@ -1226,10 +1170,6 @@ p {
 .star.is-filled {
   color: var(--link);
 }
-
-/* --------------------------------------------------------------------------
-   12. Responsive global
-   -------------------------------------------------------------------------- */
 
 @media (max-width: 1180px) {
   .header__inner {
@@ -1416,10 +1356,6 @@ p {
     display: none;
   }
 }
-
-/* --------------------------------------------------------------------------
-   13. Movimiento reducido
-   -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   html {

@@ -1,8 +1,3 @@
-/**
- * TENZ — Rutas de productos
- * Endpoints de consulta del catálogo, detalle, imágenes, relacionados y arte SVG.
- */
-
 'use strict';
 
 const express = require('express');
@@ -11,11 +6,6 @@ const { listProducts, getProduct, fallbackArtUrl } = require('../db');
 const { httpError, cleanText, foldText } = require('../utils');
 
 const router = express.Router();
-
-/* -------------------------------------------------------------------------- */
-/*  Arte SVG de los modelos                                                   */
-/*  Cada vista se dibuja con los colores del colorway del producto.           */
-/* -------------------------------------------------------------------------- */
 
 function safeColor(value, fallback = '#18181B') {
   return /^#[0-9a-f]{6}$/i.test(String(value)) ? value : fallback;
@@ -129,10 +119,6 @@ function toCompactProduct(product) {
   const { story, specs, colors, ...summary } = product;
   return summary;
 }
-
-/* -------------------------------------------------------------------------- */
-/*  Endpoints de productos                                                    */
-/* -------------------------------------------------------------------------- */
 
 router.get('/', async (req, res, next) => {
   try {

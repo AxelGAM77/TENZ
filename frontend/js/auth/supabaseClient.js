@@ -1,7 +1,3 @@
-/**
- * TENZ — Cliente de Supabase para el navegador.
- * La URL y la clave pública se leen de /js/config.js.
- */
 (() => {
   'use strict';
 

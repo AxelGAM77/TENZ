@@ -1,28 +1,3 @@
-/**
- * TENZ — Carga de imágenes a Supabase Storage.
- *
- * Sube las imágenes locales al bucket público configurado (por defecto `tenz-media`)
- * y registra sus rutas en `public.product_images` y `public.categories`.
- *
- * Estructura esperada dentro de la carpeta origen (por defecto `./media`):
- *   media/
- *     products/
- *       atlas-01/
- *         lateral.webp   (o .jpg / .jpeg / .png / .avif — vista principal)
- *         top.webp
- *         heel.webp
- *         detail.webp
- *         lifestyle.webp
- *     categories/
- *       running.webp
- *       basketball.webp
- *       lifestyle.webp
- *
- * Uso:
- *   npm run upload-media
- *   npm run upload-media -- /ruta/a/carpeta-media
- */
-
 'use strict';
 
 const fs = require('fs');

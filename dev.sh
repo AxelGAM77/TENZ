@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# TENZ — arranque local de API + tienda.
-#
-#   ./dev.sh              # API en :3000, tienda en :8080
-#   WEB_PORT=8090 ./dev.sh
-#
-# Libera los puertos si quedaron procesos viejos y cierra ambos al pulsar Ctrl+C.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -36,8 +30,6 @@ if [ ! -d backend/node_modules ]; then
   npm --prefix backend install
 fi
 
-# Config pública del frontend: usa frontend/.env si existe; si no, valores
-# vacíos para que js/config.js caiga al API local (puerto $API_PORT).
 if [ -f frontend/.env ]; then
   echo "· Generando js/env.js desde frontend/.env…"
   ( cd frontend && node scripts/build-config.mjs --env-file .env )
@@ -55,8 +47,6 @@ trap cleanup EXIT INT TERM
 PORT="$API_PORT" npm --prefix backend start &
 API_PID=$!
 
-# Solo se sirve frontend/: nunca la raíz del repo (expondría backend/.env).
-# Además manda no-cache para HTML/JS/CSS, así no ves versiones viejas.
 python3 scripts/static-server.py "$WEB_PORT" &
 WEB_PID=$!
 
@@ -66,7 +56,6 @@ echo "  Tienda: http://localhost:$WEB_PORT/login.html"
 echo "  (Ctrl+C para detener ambos)"
 echo
 
-# Comprueba que el API responda de verdad antes de dar el arranque por bueno.
 for _ in $(seq 1 30); do
   if curl -fsS "http://localhost:$API_PORT/api/health" >/dev/null 2>&1; then
     echo "  API respondiendo ✓"
