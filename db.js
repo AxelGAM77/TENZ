@@ -52,7 +52,14 @@ function exec(text, params, client) {
  * URL de la imagen principal. Si el producto todavía no tiene una foto en
  * Storage se usa el arte SVG de respaldo.
  */
+const models = require('./models.json');
+
+function photo(model, index = 0) {
+  return `/js/shoes/${model.code}-${index}.webp`;
+}
+
 function imageUrl(storagePath) {
+  if (storagePath?.startsWith('/js/shoes/')) return storagePath;
   return storagePublicUrl(storagePath, MEDIA_BUCKET);
 }
 
@@ -172,6 +179,26 @@ const PRODUCT_FROM = `
 `;
 
 function mapProduct(row) {
+  const model = models[row.id];
+  if (model) {
+    row = {
+      ...row,
+      name: model.name,
+      colorway: model.colorway,
+      description: model.description,
+      story: '',
+      specs: [{ label: 'Modelo', value: model.code }, { label: 'Categoría', value: row.category }],
+      price_cents: (model.salePrice ?? model.price) * 100,
+      compare_at_price_cents: model.salePrice ? model.price * 100 : null,
+      badge: model.salePrice ? 'Oferta' : row.badge,
+      images: [0, 2, 3].map((index, position) => ({
+        path: photo(model, index),
+        view: ['lateral', 'alternate', 'top'][position],
+        alt: model.name + ' · Vista ' + (position + 1),
+        isPrimary: !position,
+      })),
+    };
+  }
   const sizes = (Array.isArray(row.sizes) ? row.sizes : []).map((entry) => ({
     size: Number(entry.size),
     stock: Number(entry.stock),
@@ -322,6 +349,19 @@ async function resolveCart(session, client) {
   return created.rows[0];
 }
 
+// El carrito y el pedido usan la misma ficha local sin alterar el catálogo compartido.
+function catalogItem(row) {
+  const model = models[row.product_id];
+  if (!model) return row;
+  return {
+    ...row,
+    name: model.name,
+    colorway: model.colorway,
+    unit_price_cents: (model.salePrice ?? model.price) * 100,
+    image_path: photo(model),
+  };
+}
+
 async function cartDetails(session, client) {
   const settings = await getSettings(client);
   const cart = await resolveCart(session, client);
@@ -356,7 +396,7 @@ async function cartDetails(session, client) {
 
   const items = [];
 
-  for (const row of rows) {
+  for (const row of rows.map(catalogItem)) {
     const stock = Number(row.stock);
     if (stock <= 0) continue;
 
@@ -628,7 +668,7 @@ async function createOrder(session, customer, paymentMethod) {
   return withTransaction(async (client) => {
     const cart = await resolveCart(session, client);
 
-    const { rows } = await client.query(
+    const { rows: cartRows } = await client.query(
       `select
          ci.id,
          ci.qty,
@@ -658,6 +698,7 @@ async function createOrder(session, customer, paymentMethod) {
       [cart.id]
     );
 
+    const rows = cartRows.map(catalogItem);
     if (!rows.length) throw fail(400, 'Tu carrito está vacío.');
 
     const settings = await getSettings(client);

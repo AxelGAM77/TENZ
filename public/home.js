@@ -47,8 +47,6 @@
         grid.removeAttribute('aria-busy');
       }
 
-      // La portada toma la imagen principal del Atlas 01. Si aún no hay fotos
-      // en Storage, `productImage` devuelve el SVG de respaldo.
       let heroProduct = featured.items.find((product) => product.id === 'atlas-01');
       if (!heroProduct) {
         try {
@@ -61,6 +59,8 @@
 
       const heroImage = $('[data-hero-image]');
       if (heroImage && heroProduct) {
+        $('.hero__sticker-name').textContent = heroProduct.name;
+        $('.hero__sticker-price').textContent = window.TENZ.formatMoney(heroProduct.price);
         applyMediaImage(heroImage, productImage(heroProduct), {
           fallback: fallbackArtUrl(heroProduct.id),
         });
@@ -72,7 +72,7 @@
         applyMediaImage(techImage, productImage(heroProduct, 'top'), {
           fallback: fallbackArtUrl(heroProduct.id, 'top'),
         });
-        techImage.alt = `Vista superior del ${heroProduct.name}`;
+        techImage.alt = `Otra vista de ${heroProduct.name}`;
       }
 
       if (categoryGrid) {
